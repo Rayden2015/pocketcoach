@@ -5,9 +5,10 @@
         class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
 </div>
 <div>
-    <label for="mod_slug" class="block text-sm font-medium text-stone-700">Slug</label>
+    <label for="mod_slug" class="block text-sm font-medium text-stone-700">Slug <span class="font-normal text-stone-500">(optional)</span></label>
     <input id="mod_slug" name="slug" type="text" value="{{ old('slug', $m->slug ?? '') }}"
         class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+    <p class="mt-1 text-xs text-stone-500">Leave blank to auto-generate from title.</p>
 </div>
 <div>
     <label for="mod_sort" class="block text-sm font-medium text-stone-700">Sort order</label>

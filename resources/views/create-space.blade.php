@@ -14,17 +14,20 @@
         <form method="POST" action="{{ route('create-space') }}" class="mt-8 space-y-4">
             @csrf
             <div>
-                <label for="space_name" class="block text-sm font-medium text-stone-700">Space / business name</label>
+                <label for="space_name" class="block text-sm font-medium text-stone-700">Space / business name <span class="text-red-600">*</span></label>
                 <input id="space_name" type="text" name="space_name" value="{{ old('space_name') }}" required
                     class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                     placeholder="e.g. Adeola Coaching">
             </div>
             <div>
-                <label for="slug" class="block text-sm font-medium text-stone-700">URL slug</label>
-                <p class="text-xs text-stone-500">Lowercase letters, numbers, hyphens. Shown in links: /your-slug/register</p>
-                <input id="slug" type="text" name="slug" value="{{ old('slug') }}" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                <label for="slug" class="block text-sm font-medium text-stone-700">URL slug <span class="font-normal text-stone-500">(optional)</span></label>
+                <p class="text-xs text-stone-500">Leave blank to auto-generate a short link from your space name (e.g. <code class="rounded bg-stone-100 px-1">/adeola-coaching</code>).</p>
+                <input id="slug" type="text" name="slug" value="{{ old('slug') }}" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
                     class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                     placeholder="adeola-coaching">
+                @error('slug')
+                    <p class="mt-1 text-sm text-red-700">{{ $message }}</p>
+                @enderror
             </div>
             <div>
                 <label for="welcome_headline" class="block text-sm font-medium text-stone-700">Welcome headline (optional)</label>
@@ -32,12 +35,7 @@
                     class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                     placeholder="Shown at the top of your registration page">
             </div>
-            <div>
-                <label for="primary_color" class="block text-sm font-medium text-stone-700">Primary color (optional)</label>
-                <input id="primary_color" type="text" name="primary_color" value="{{ old('primary_color', '#0d9488') }}"
-                    pattern="^#[0-9A-Fa-f]{6}$"
-                    class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-sm text-stone-900 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
-            </div>
+            @include('partials.color-picker-field')
 
             <div class="border-t border-stone-200 pt-6">
                 <h2 class="text-sm font-medium text-stone-900">Your owner account</h2>

@@ -8,6 +8,7 @@ use App\Models\LessonProgress;
 use App\Models\Tenant;
 use App\Services\CourseAccessService;
 use App\Services\CourseCurriculumService;
+use App\Services\CourseProgressService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ class LearnLessonProgressController extends Controller
 {
     public function __construct(
         private CourseAccessService $access,
+        private CourseProgressService $courseProgress,
     ) {}
 
     public function update(Request $request, Tenant $tenant, Lesson $lesson): RedirectResponse|JsonResponse
@@ -92,6 +94,9 @@ class LearnLessonProgressController extends Controller
         $index = $flat->search(fn ($l) => $l->is($lesson));
         $nextLesson = is_int($index) && $index < $flat->count() - 1 ? $flat[$index + 1] : null;
 
+        $progressBefore = $this->courseProgress->forCourse($course, $request->user());
+        $wasCourseComplete = $progressBefore['is_complete'];
+
         $notes = $validated['notes'] ?? null;
         $notesIsPublic = $request->boolean('notes_is_public');
         if ($notes === null || trim((string) $notes) === '') {
@@ -134,10 +139,28 @@ class LearnLessonProgressController extends Controller
 
         LessonProgress::query()->updateOrCreate($attributes, $values);
 
+        $flashCourseCompleted = null;
+        if (($intent === 'complete' || $intent === 'next') && ! $wasCourseComplete) {
+            $progressAfter = $this->courseProgress->forCourse($course, $request->user());
+            if ($progressAfter['is_complete']) {
+                $flashCourseCompleted = [
+                    'course_title' => $course->title,
+                    'course_url' => route('learn.course', [$tenant, $course]),
+                    'my_learning_url' => route('my-learning'),
+                ];
+            }
+        }
+
         if ($intent === 'next' && $nextLesson !== null) {
-            return redirect()
+            $redirect = redirect()
                 ->route($lessonRoute($tenant, $nextLesson), [$tenant, $nextLesson])
                 ->with('status', 'Lesson completed. On to the next one.');
+
+            if ($flashCourseCompleted !== null) {
+                $redirect->with('course_completed', $flashCourseCompleted);
+            }
+
+            return $redirect;
         }
 
         $message = match ($intent) {
@@ -147,8 +170,14 @@ class LearnLessonProgressController extends Controller
             default => 'Saved.',
         };
 
-        return redirect()
+        $redirect = redirect()
             ->route($lessonRoute($tenant, $lesson), [$tenant, $lesson])
             ->with('status', $message);
+
+        if ($flashCourseCompleted !== null) {
+            $redirect->with('course_completed', $flashCourseCompleted);
+        }
+
+        return $redirect;
     }
 }

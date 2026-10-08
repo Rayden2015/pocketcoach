@@ -140,7 +140,7 @@ class ModuleController extends Controller
             'course_id' => ['required', 'integer', Rule::exists('courses', 'id')->where('tenant_id', $tenant->id)],
             'title' => ['required', 'string', 'max:255'],
             'slug' => [
-                'required',
+                'nullable',
                 'string',
                 'max:255',
                 Rule::unique('modules', 'slug')
@@ -151,10 +151,15 @@ class ModuleController extends Controller
             'is_published' => ['nullable', 'boolean'],
         ]);
 
+        $slugInput = trim((string) ($validated['slug'] ?? ''));
+        $slug = $slugInput !== ''
+            ? $slugInput
+            : ($module->slug ?: $this->uniqueModuleSlug((int) $validated['course_id'], Str::slug($validated['title'])));
+
         $module->course_id = $validated['course_id'];
         $module->fill([
             'title' => $validated['title'],
-            'slug' => $validated['slug'],
+            'slug' => $slug,
             'sort_order' => $validated['sort_order'] ?? 0,
             'is_published' => $request->boolean('is_published'),
         ]);

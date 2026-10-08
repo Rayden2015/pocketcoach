@@ -187,4 +187,25 @@ class LearnLessonProgressWebTest extends TestCase
             'notes' => 'X',
         ])->assertForbidden();
     }
+
+    public function test_completing_final_lesson_flashes_course_completed(): void
+    {
+        $s = $this->enrolledLearnerWithTwoLessons();
+        $this->actingAs($s['user']);
+
+        LessonProgress::query()->create([
+            'tenant_id' => $s['tenant']->id,
+            'user_id' => $s['user']->id,
+            'lesson_id' => $s['lesson1']->id,
+            'completed_at' => now(),
+            'content_progress_percent' => 100,
+        ]);
+
+        $this->post(route('learn.lesson.progress', [$s['tenant'], $s['lesson2']]), [
+            'notes' => '',
+            'intent' => 'complete',
+        ])
+            ->assertRedirect(route('learn.lesson', [$s['tenant'], $s['lesson2']]))
+            ->assertSessionHas('course_completed.course_title', 'C');
+    }
 }

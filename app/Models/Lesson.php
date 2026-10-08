@@ -147,4 +147,12 @@ class Lesson extends Model
     {
         return $this->hasMany(LessonProgress::class);
     }
+
+    /**
+     * @return HasMany<LessonResource, $this>
+     */
+    public function resources(): HasMany
+    {
+        return $this->hasMany(LessonResource::class)->orderBy('sort_order');
+    }
 }

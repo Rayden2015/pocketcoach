@@ -3,38 +3,54 @@
         ->where('tenant_id', $tenant->id)
         ->orderBy('sort_order')
         ->value('id');
+    $teamMembershipRole = auth()->user()?->memberships()->where('tenant_id', $tenant->id)->value('role');
+    $canManageTeam = in_array($teamMembershipRole, \App\Enums\TenantRole::ownerOrAdminValues(), true);
+    $navMenu = 'absolute left-0 z-[60] mt-2 min-w-[14rem] origin-top-left rounded-2xl border border-stone-200/90 bg-white py-1 shadow-xl';
+    $navItem = 'block px-4 py-2 text-sm text-stone-700 hover:bg-stone-50';
 @endphp
 <div class="mb-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-teal-700">Coach workspace</p>
+            <p class="text-xs font-medium uppercase tracking-wide text-teal-700">Coach console</p>
             <h1 class="text-2xl font-semibold tracking-tight">{{ $tenant->name }}</h1>
-            <p class="mt-1 text-xs text-stone-500" title="Programs contain courses. Courses may use modules and/or top-level lessons. Reflection prompts are managed under Daily reflections.">Curriculum &amp; reflections</p>
         </div>
-        <div class="flex flex-wrap items-center gap-3">
-            <a href="{{ route('public.catalog', $tenant) }}" class="text-sm font-medium text-teal-800 hover:underline" title="Visitor-facing page: published catalog only.">Catalog</a>
-            <a href="{{ route('learn.catalog', $tenant) }}" class="text-sm font-medium text-stone-600 hover:text-teal-800">View as learner</a>
-            <a href="{{ route('my-coaching') }}" class="text-sm text-teal-700 hover:underline">My coaching</a>
+        <div class="flex flex-wrap items-center gap-3 text-sm">
+            <a href="{{ route('learn.dashboard', $tenant) }}" class="font-medium text-teal-800 hover:underline">My Space</a>
+            <a href="{{ route('my-learning') }}" class="font-medium text-stone-600 hover:text-teal-800">My learning</a>
+            <a href="{{ route('my-coaching') }}" class="font-medium text-stone-600 hover:text-teal-800">My coaching</a>
+            <a href="{{ route('public.book', $tenant) }}" class="font-medium text-teal-800 hover:underline">View booking page</a>
         </div>
     </div>
-    <nav class="mt-4 flex flex-wrap gap-x-1 gap-y-2 border-b border-stone-200 pb-3 text-sm" aria-label="Coach sections">
-        <a href="{{ route('coach.programs.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.programs.*') ? 'bg-teal-50 font-medium text-teal-900' : 'text-stone-600' }}">Programs</a>
-        <a href="{{ $coachFirstProgramId ? route('coach.courses.index', ['tenant' => $tenant, 'program_id' => $coachFirstProgramId]) : route('coach.programs.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.courses.*') && ! request()->routeIs('coach.courses.standalone.*') ? 'bg-teal-50 font-medium text-teal-900' : 'text-stone-600' }}">Program courses</a>
-        <a href="{{ route('coach.courses.standalone.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.courses.standalone.*') ? 'bg-teal-50 font-medium text-teal-900' : 'text-stone-600' }}">Single courses</a>
-        <a href="{{ route('coach.modules.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.modules.*') ? 'bg-teal-50 font-medium text-teal-900' : 'text-stone-600' }}">Modules</a>
-        <a href="{{ route('coach.lessons.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.lessons.*') ? 'bg-teal-50 font-medium text-teal-900' : 'text-stone-600' }}">Lessons</a>
-        <a href="{{ route('coach.reflections.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.reflections.*') && ! request()->routeIs('coach.reflections.submissions.*') ? 'bg-amber-50 font-medium text-amber-950' : 'text-stone-600' }}">Prompts</a>
-        <a href="{{ route('coach.announcements.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.announcements.*') ? 'bg-amber-50 font-medium text-amber-950' : 'text-stone-600' }}">Announcements</a>
-        <a href="{{ route('coach.learner-submissions.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.learner-submissions.*') ? 'bg-amber-50 font-medium text-amber-950' : 'text-stone-600' }}">Learner submissions</a>
-        <a href="{{ route('coach.course-reviews.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.course-reviews.*') ? 'bg-amber-50 font-medium text-amber-950' : 'text-stone-600' }}">Course reviews</a>
-        <a href="{{ route('coach.bookings.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.bookings.*') ? 'bg-teal-50 font-medium text-teal-900' : 'text-stone-600' }}">Bookings</a>
-        <a href="{{ route('coach.booking.settings', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.booking.settings*') || request()->routeIs('coach.booking.availability.*') ? 'bg-teal-50 font-medium text-teal-900' : 'text-stone-600' }}">Booking setup</a>
-        @php
-            $teamMembershipRole = auth()->user()?->memberships()->where('tenant_id', $tenant->id)->value('role');
-            $canManageTeam = in_array($teamMembershipRole, \App\Enums\TenantRole::ownerOrAdminValues(), true);
-        @endphp
-        @if ($canManageTeam)
-            <a href="{{ route('coach.team.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.team.*') ? 'bg-teal-50 font-medium text-teal-900' : 'text-stone-600' }}">Team</a>
-        @endif
+    <nav class="mt-4 flex flex-wrap items-center gap-2 border-b border-stone-200 pb-3 text-sm" aria-label="Coach sections">
+        <details class="pc-nav-dropdown group relative">
+            <summary class="pc-ring-focus cursor-pointer list-none rounded-full border border-teal-200 bg-teal-50 px-4 py-1.5 font-semibold text-teal-900 hover:bg-teal-100">
+                Create new
+            </summary>
+            <div class="{{ $navMenu }}" role="menu">
+                <a href="{{ route('coach.programs.create', $tenant) }}" class="{{ $navItem }}" role="menuitem">Program</a>
+                <a href="{{ route('coach.courses.standalone.create', $tenant) }}" class="{{ $navItem }}" role="menuitem">Single course</a>
+                @if ($coachFirstProgramId)
+                    <a href="{{ route('coach.courses.create', ['tenant' => $tenant, 'program_id' => $coachFirstProgramId]) }}" class="{{ $navItem }}" role="menuitem">Course in program</a>
+                @endif
+                <a href="{{ route('coach.lessons.index', $tenant) }}" class="{{ $navItem }}" role="menuitem">Lessons (pick module or course)</a>
+            </div>
+        </details>
+        <details class="pc-nav-dropdown group relative">
+            <summary class="pc-ring-focus cursor-pointer list-none rounded-full border border-amber-200 bg-amber-50 px-4 py-1.5 font-semibold text-amber-950 hover:bg-amber-100">
+                Coach tools
+            </summary>
+            <div class="{{ $navMenu }}" role="menu">
+                <a href="{{ route('coach.reflections.index', $tenant) }}" class="{{ $navItem }}" role="menuitem">Reflections</a>
+                <a href="{{ route('coach.announcements.index', $tenant) }}" class="{{ $navItem }}" role="menuitem">Announcements</a>
+                <a href="{{ route('coach.learner-submissions.index', $tenant) }}" class="{{ $navItem }}" role="menuitem">Learner submissions</a>
+                <a href="{{ route('coach.course-reviews.index', $tenant) }}" class="{{ $navItem }}" role="menuitem">Course reviews</a>
+                <a href="{{ route('coach.bookings.index', $tenant) }}" class="{{ $navItem }}" role="menuitem">Bookings</a>
+                @if ($canManageTeam)
+                    <a href="{{ route('coach.team.index', $tenant) }}" class="{{ $navItem }}" role="menuitem">Team</a>
+                @endif
+            </div>
+        </details>
+        <a href="{{ route('coach.programs.index', $tenant) }}" class="rounded-full px-3 py-1.5 hover:bg-stone-100 {{ request()->routeIs('coach.programs.*', 'coach.courses.*', 'coach.modules.*', 'coach.lessons.*') ? 'bg-stone-100 font-medium text-stone-900' : 'text-stone-600' }}">Curriculum</a>
+        <a href="{{ route('public.catalog', $tenant) }}" class="rounded-full px-3 py-1.5 text-stone-600 hover:bg-stone-100" title="Public catalog">Public catalog</a>
     </nav>
 </div>

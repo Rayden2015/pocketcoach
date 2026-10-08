@@ -18,30 +18,28 @@
         <h1 class="text-2xl font-semibold tracking-tight text-stone-900">Book a coach</h1>
         <p class="mt-2 text-sm text-stone-600">
             Pick a coach and an open time. Pending requests hold the slot until the coach responds.
-            <a href="{{ route('public.catalog', $tenant) }}" class="font-medium text-teal-800 underline decoration-teal-800/30 hover:decoration-teal-800">Back to catalog</a>
+            @auth
+                <a href="{{ route('learn.dashboard', $tenant) }}" class="font-medium text-teal-800 underline decoration-teal-800/30 hover:decoration-teal-800">Back to My Space</a>
+            @else
+                <a href="{{ route('public.catalog', $tenant) }}" class="font-medium text-teal-800 underline decoration-teal-800/30 hover:decoration-teal-800">Back to catalog</a>
+            @endauth
         </p>
 
         @if ($coaches->isEmpty())
             <div class="mt-8 space-y-4 rounded-2xl border border-amber-200/90 bg-amber-50/80 px-5 py-6 text-sm text-stone-800">
                 <p class="font-semibold text-stone-900">No bookable coaches yet</p>
-                <p class="text-stone-700">
-                    Public booking only appears after a <strong>coach or admin</strong> in this space turns it on and adds weekly hours.
-                    Until then, visitors will see this message.
-                </p>
-                <ol class="list-decimal space-y-2 pl-5 text-stone-700">
-                    <li>Sign in with a staff account (owner, admin, or instructor) for this space.</li>
-                    <li>Open <strong>Coach console</strong> → <strong>Booking setup</strong>.</li>
-                    <li>Turn on <strong>Accept public bookings</strong>, set slot length and notice window, then add at least one <strong>weekly hours</strong> block (for example Mon–Fri 9:00–17:00).</li>
-                </ol>
                 @if ($staffCanConfigureBooking)
+                    <p class="text-stone-700">Turn on public booking and add weekly hours so learners can request sessions.</p>
+                    <ol class="list-decimal space-y-2 pl-5 text-stone-700">
+                        <li>Open <strong>Coach console</strong> → <strong>Bookings</strong> (setup is inside Bookings).</li>
+                        <li>Enable <strong>Accept public bookings</strong> and add at least one weekly hours block.</li>
+                    </ol>
                     <div class="flex flex-wrap gap-2 pt-2">
                         <a href="{{ route('coach.booking.settings', $tenant) }}" class="inline-flex items-center rounded-full bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700">Open booking setup</a>
                         <a href="{{ route('coach.bookings.index', $tenant) }}" class="inline-flex items-center rounded-full border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-50">View booking requests</a>
                     </div>
                 @else
-                    <p class="text-xs text-stone-600">
-                        Not a coach? Ask the space owner to enable booking, or share this page: <span class="break-all font-mono text-stone-800">{{ $tenant->publicUrl('book') }}</span>
-                    </p>
+                    <p class="text-stone-700">Online booking is not available in this space yet. Check back later or contact your coach directly.</p>
                 @endif
             </div>
         @else

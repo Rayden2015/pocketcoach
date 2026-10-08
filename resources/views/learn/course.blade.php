@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="mb-4 text-sm">
-        <a href="{{ route('learn.catalog', $tenant) }}" class="font-medium text-teal-700 hover:underline">← Back to catalog</a>
+        <a href="{{ route('learn.dashboard', $tenant) }}" class="font-medium text-teal-700 hover:underline">← Back to My Space</a>
         <span class="text-stone-400">·</span>
         <a href="{{ route('my-learning') }}" class="text-stone-600 hover:text-teal-800">My learning</a>
     </div>
@@ -45,6 +45,21 @@
                         <div class="mt-2 h-2 overflow-hidden rounded-full bg-white/20">
                             <div class="h-full rounded-full bg-teal-400 transition-all" style="width: {{ $courseProgressPercent }}%"></div>
                         </div>
+                        @php($firstIncomplete = null)
+                        @php($course->loadMissing(\App\Services\CourseCurriculumService::eagerLoadPublishedCurriculum()))
+                        @foreach (\App\Services\CourseCurriculumService::flattenedPublishedLessons($course) as $les)
+                            @if (! $completedLessonIds->contains($les->id))
+                                @php($firstIncomplete = $les)
+                                @break
+                            @endif
+                        @endforeach
+                        @if ($firstIncomplete)
+                            <a href="{{ route('learn.lesson', [$tenant, $firstIncomplete]) }}" class="mt-4 inline-flex rounded-full bg-white px-5 py-2.5 text-sm font-bold text-stone-900 shadow-md hover:bg-stone-100">
+                                {{ $lessonsCompleted === 0 ? 'Start course' : 'Resume course' }}
+                            </a>
+                        @elseif ($courseProgressPercent >= 100)
+                            <p class="mt-4 text-sm font-semibold text-teal-200">You completed this course 🎉</p>
+                        @endif
                     </div>
                 @endif
                 </div>
@@ -91,17 +106,23 @@
                     'canAccess' => $canAccess,
                     'currentLesson' => null,
                     'completedLessonIds' => $completedLessonIds,
+                    'lessonsTotal' => $lessonsTotal,
+                    'lessonsCompleted' => $lessonsCompleted,
+                    'courseProgressPercent' => $courseProgressPercent,
                 ])
             </div>
         </div>
 
-        <aside class="sticky top-20 mt-8 hidden lg:mt-0 lg:block">
+        <aside class="sticky top-20 z-30 mt-8 hidden max-h-[calc(100vh-6rem)] lg:mt-0 lg:block">
             @include('learn.partials.curriculum-tree', [
                 'tenant' => $tenant,
                 'course' => $course,
                 'canAccess' => $canAccess,
                 'currentLesson' => null,
                 'completedLessonIds' => $completedLessonIds,
+                'lessonsTotal' => $lessonsTotal,
+                'lessonsCompleted' => $lessonsCompleted,
+                'courseProgressPercent' => $courseProgressPercent,
             ])
         </aside>
     </div>

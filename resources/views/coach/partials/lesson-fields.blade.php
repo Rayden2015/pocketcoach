@@ -7,14 +7,15 @@
         : 'none')
 )
 <div>
-    <label for="les_title" class="block text-sm font-medium text-stone-700">Title</label>
+    <label for="les_title" class="block text-sm font-medium text-stone-700">Title <span class="text-red-600">*</span></label>
     <input id="les_title" name="title" type="text" required value="{{ old('title', $l->title ?? '') }}"
         class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
 </div>
 <div>
-    <label for="les_slug" class="block text-sm font-medium text-stone-700">Slug</label>
+    <label for="les_slug" class="block text-sm font-medium text-stone-700">Slug <span class="font-normal text-stone-500">(optional)</span></label>
     <input id="les_slug" name="slug" type="text" value="{{ old('slug', $l->slug ?? '') }}"
         class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
+    <p class="mt-1 text-xs text-stone-500">Leave blank to auto-generate from title.</p>
 </div>
 
 <div>
@@ -264,5 +265,45 @@
     });
 
     syncTypeToMaterial();
+
+    document.querySelectorAll('form[enctype="multipart/form-data"]').forEach(function (form) {
+        if (form.dataset.uploadProgressBound) return;
+        form.dataset.uploadProgressBound = '1';
+        form.addEventListener('submit', function (e) {
+            const uploadSelected = document.querySelector('input[name="material_source"]:checked')?.value === 'upload';
+            const fileInput = document.getElementById('material_file');
+            if (!uploadSelected || !fileInput?.files?.length) return;
+            e.preventDefault();
+            let bar = form.querySelector('[data-upload-progress]');
+            if (!bar) {
+                bar = document.createElement('div');
+                bar.dataset.uploadProgress = '1';
+                bar.className = 'mt-3 rounded-full bg-stone-200';
+                bar.innerHTML = '<div class="h-2 rounded-full bg-teal-600 transition-all" style="width:0%"></div><p class="mt-1 text-xs text-stone-600">Uploading… 0%</p>';
+                form.appendChild(bar);
+            }
+            const fill = bar.querySelector('div');
+            const label = bar.querySelector('p');
+            const xhr = new XMLHttpRequest();
+            xhr.open(form.method, form.action);
+            xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+            xhr.upload.addEventListener('progress', function (ev) {
+                if (!ev.lengthComputable) return;
+                const pct = Math.round((ev.loaded / ev.total) * 100);
+                fill.style.width = pct + '%';
+                label.textContent = 'Uploading… ' + pct + '%';
+            });
+            xhr.addEventListener('load', function () {
+                if (xhr.status >= 200 && xhr.status < 400 && xhr.responseURL) {
+                    window.location.href = xhr.responseURL;
+                    return;
+                }
+                label.textContent = 'Upload failed — check the form and try again.';
+                form.submit();
+            });
+            xhr.addEventListener('error', function () { form.submit(); });
+            xhr.send(new FormData(form));
+        });
+    });
 })();
 </script>

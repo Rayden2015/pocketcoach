@@ -36,4 +36,6 @@
         @include('coach.partials.lesson-fields', ['lesson' => $lesson])
         <button type="submit" class="rounded-full bg-teal-600 px-5 py-2 text-sm font-medium text-white hover:bg-teal-700">Save</button>
     </form>
+
+    @include('coach.partials.lesson-resources-manager', ['tenant' => $tenant, 'lesson' => $lesson])
 @endsection

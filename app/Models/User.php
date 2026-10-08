@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable([
@@ -22,9 +23,12 @@ use Laravel\Sanctum\HasApiTokens;
     'google_id',
     'phone',
     'avatar_url',
+    'avatar_disk_path',
     'linkedin_url',
     'website_url',
     'twitter_url',
+    'coach_credentials_disk_path',
+    'coach_credentials_note',
     'timezone',
     'locale',
     'goals',
@@ -50,6 +54,45 @@ class User extends Authenticatable
             'goals' => 'array',
             'is_super_admin' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (User $user): void {
+            if ($user->isDirty('avatar_disk_path') && $user->getOriginal('avatar_disk_path')) {
+                Storage::disk('public')->delete($user->getOriginal('avatar_disk_path'));
+            }
+            if ($user->isDirty('coach_credentials_disk_path') && $user->getOriginal('coach_credentials_disk_path')) {
+                Storage::disk('public')->delete($user->getOriginal('coach_credentials_disk_path'));
+            }
+        });
+
+        static::deleting(function (User $user): void {
+            if ($user->avatar_disk_path) {
+                Storage::disk('public')->delete($user->avatar_disk_path);
+            }
+            if ($user->coach_credentials_disk_path) {
+                Storage::disk('public')->delete($user->coach_credentials_disk_path);
+            }
+        });
+    }
+
+    public function resolvedAvatarUrl(): ?string
+    {
+        if ($this->avatar_disk_path) {
+            return Storage::disk('public')->url($this->avatar_disk_path);
+        }
+
+        return filled($this->avatar_url) ? (string) $this->avatar_url : null;
+    }
+
+    public function resolvedCoachCredentialsUrl(): ?string
+    {
+        if ($this->coach_credentials_disk_path) {
+            return Storage::disk('public')->url($this->coach_credentials_disk_path);
+        }
+
+        return null;
     }
 
     /**

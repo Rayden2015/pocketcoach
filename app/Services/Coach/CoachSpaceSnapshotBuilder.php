@@ -21,11 +21,15 @@ final class CoachSpaceSnapshotBuilder
      *   learners_with_enrollment: int,
      *   learner_members: int,
      *   lesson_completions_7d: int,
+     *   lesson_completions_period: int,
+     *   stats_period_days: int,
      *   reflection_prompts_live: int,
      * }
      */
-    public function build(int $tenantId): array
+    public function build(int $tenantId, int $statsPeriodDays = 7): array
     {
+        $statsPeriodDays = $this->normalizeStatsDays($statsPeriodDays);
+
         return [
             'programs_live' => Program::query()
                 ->where('tenant_id', $tenantId)
@@ -52,11 +56,9 @@ final class CoachSpaceSnapshotBuilder
                 ->where('tenant_id', $tenantId)
                 ->where('role', TenantRole::Learner->value)
                 ->count(),
-            'lesson_completions_7d' => LessonProgress::query()
-                ->where('tenant_id', $tenantId)
-                ->whereNotNull('completed_at')
-                ->where('completed_at', '>=', now()->subDays(7))
-                ->count(),
+            'lesson_completions_7d' => $this->lessonCompletionsInDays($tenantId, 7),
+            'lesson_completions_period' => $this->lessonCompletionsInDays($tenantId, $statsPeriodDays),
+            'stats_period_days' => $statsPeriodDays,
             'reflection_prompts_live' => ReflectionPrompt::query()
                 ->where('tenant_id', $tenantId)
                 ->where('is_published', true)
@@ -68,13 +70,29 @@ final class CoachSpaceSnapshotBuilder
      * @param  list<int>  $tenantIds
      * @return array<int, array<string, int>>
      */
-    public function buildMany(array $tenantIds): array
+    public function buildMany(array $tenantIds, int $statsPeriodDays = 7): array
     {
         $out = [];
         foreach ($tenantIds as $id) {
-            $out[$id] = $this->build((int) $id);
+            $out[$id] = $this->build((int) $id, $statsPeriodDays);
         }
 
         return $out;
+    }
+
+    public function lessonCompletionsInDays(int $tenantId, int $days): int
+    {
+        $days = $this->normalizeStatsDays($days);
+
+        return LessonProgress::query()
+            ->where('tenant_id', $tenantId)
+            ->whereNotNull('completed_at')
+            ->where('completed_at', '>=', now()->subDays($days))
+            ->count();
+    }
+
+    private function normalizeStatsDays(int $days): int
+    {
+        return in_array($days, [7, 30, 90], true) ? $days : 7;
     }
 }

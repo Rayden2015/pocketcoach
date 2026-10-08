@@ -176,7 +176,7 @@ class LearnWebTest extends TestCase
         $this->actingAs($user);
 
         $this->post("/{$data['tenant']->slug}/join")
-            ->assertRedirect(route('learn.catalog', $data['tenant']));
+            ->assertRedirect(route('learn.dashboard', $data['tenant']).'#courses-to-enroll');
 
         $this->assertDatabaseHas('tenant_memberships', [
             'tenant_id' => $data['tenant']->id,
@@ -197,7 +197,7 @@ class LearnWebTest extends TestCase
         $this->actingAs($user);
 
         $this->post("/{$data['tenant']->slug}/join")
-            ->assertRedirect(route('learn.catalog', $data['tenant']));
+            ->assertRedirect(route('learn.dashboard', $data['tenant']).'#courses-to-enroll');
 
         $this->assertSame(1, TenantMembership::query()
             ->where('tenant_id', $data['tenant']->id)

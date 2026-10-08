@@ -15,13 +15,24 @@
             <a href="{{ route('my-learning') }}" class="inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-bold text-stone-900 shadow-sm transition hover:bg-stone-100">
                 My learning
             </a>
-            <a href="{{ route('spaces.create') }}" class="inline-flex items-center justify-center rounded-full border border-white/40 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20">
-                Create another space
-            </a>
+            @if ($spacesYouLead->isNotEmpty())
+                <a href="{{ route('coach.home', $spacesYouLead->first()) }}" class="inline-flex items-center justify-center rounded-full border border-white/40 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20">
+                    Coach console
+                </a>
+            @endif
         </div>
     </section>
 
     @if (auth()->user()->coachesAnySpace() && $aggregateCoachStats['spaces_led'] > 0)
+        <div class="mb-4 flex flex-wrap items-center gap-2 text-sm">
+            <span class="font-medium text-stone-700">Lesson completions:</span>
+            @foreach ([7 => '7 days', 30 => '30 days', 90 => '90 days'] as $days => $label)
+                <a href="{{ route('my-coaching', ['days' => $days]) }}"
+                    class="rounded-full px-3 py-1.5 {{ ($coachStatsPeriodDays ?? 7) === $days ? 'bg-teal-600 font-semibold text-white' : 'border border-stone-300 bg-white text-stone-800 hover:border-teal-400' }}">
+                    {{ $label }}
+                </a>
+            @endforeach
+        </div>
         <div class="-mx-1 mb-10 flex flex-nowrap gap-3 overflow-x-auto pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:overflow-visible sm:px-0" role="list" title="{{ $aggregateCoachStats['programs_live'] }} live programs across spaces you lead">
             <div class="min-w-[42%] shrink-0 rounded-2xl border border-teal-100 bg-teal-50/60 px-3 py-3 shadow-sm sm:min-w-0 sm:shrink" role="listitem">
                 <p class="text-[10px] font-semibold uppercase tracking-wide text-teal-800">Spaces you lead</p>
@@ -36,8 +47,8 @@
                 <p class="text-2xl font-bold tabular-nums text-stone-900">{{ $aggregateCoachStats['active_enrollments'] }}</p>
             </div>
             <div class="min-w-[42%] shrink-0 rounded-2xl border border-stone-200 bg-white px-3 py-3 shadow-sm sm:min-w-0 sm:shrink" role="listitem">
-                <p class="text-[10px] font-semibold uppercase tracking-wide text-stone-500">Lesson completions (7d)</p>
-                <p class="text-2xl font-bold tabular-nums text-stone-900">{{ $aggregateCoachStats['lesson_completions_7d'] }}</p>
+                <p class="text-[10px] font-semibold uppercase tracking-wide text-stone-500">Lesson completions ({{ $coachStatsPeriodDays ?? 7 }}d)</p>
+                <p class="text-2xl font-bold tabular-nums text-stone-900">{{ $aggregateCoachStats['lesson_completions_period'] ?? 0 }}</p>
             </div>
         </div>
     @endif
@@ -49,7 +60,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('spaces.create') }}" class="rounded-full bg-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-teal-700">New space</a>
-            <a href="{{ route('my-learning') }}#explore-spaces" class="rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 hover:border-teal-400">Find spaces to join</a>
+            <a href="{{ route('my-learning') }}#explore-spaces" class="rounded-full border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 hover:border-teal-400">Explore other spaces</a>
         </div>
     </div>
 

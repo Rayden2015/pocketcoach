@@ -39,6 +39,8 @@ class HomeDashboardApiTest extends TestCase
                     'learner' => [
                         'lessons_completed_7d',
                         'lessons_completed_30d',
+                        'minutes_learned_7d',
+                        'minutes_learned_30d',
                         'courses_enrolled',
                         'courses_completed',
                         'courses_in_progress',

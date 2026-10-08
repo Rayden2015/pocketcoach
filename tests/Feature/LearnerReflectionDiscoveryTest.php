@@ -83,7 +83,7 @@ class LearnerReflectionDiscoveryTest extends TestCase
         $s = $this->seedPublishedReflection();
 
         $this->actingAs($s['learner'])
-            ->get(route('learn.catalog', $s['tenant']))
+            ->get(route('learn.dashboard', $s['tenant']))
             ->assertOk()
             ->assertSee('Morning check-in', false)
             ->assertSee('Open reflection', false);

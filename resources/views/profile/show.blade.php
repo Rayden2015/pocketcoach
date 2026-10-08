@@ -14,7 +14,7 @@
         @endif
     </div>
 
-    <form method="POST" action="{{ route('profile.update') }}" class="space-y-8">
+    <form method="POST" action="{{ route('profile.update') }}" enctype="multipart/form-data" class="space-y-8">
         @csrf
         @method('PUT')
 
@@ -51,11 +51,32 @@
         </section>
 
         <section class="rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-[var(--pc-shadow)] backdrop-blur-sm">
-            <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Links &amp; photo</h2>
-            <p class="mt-1 text-sm text-slate-600">URLs must be valid; you can paste without <code class="rounded bg-slate-100 px-1 text-xs">https://</code> — we’ll add it when saving.</p>
+            <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Photo &amp; links</h2>
+            <div class="mt-4 flex flex-wrap items-start gap-4">
+                @if ($user->resolvedAvatarUrl())
+                    <img src="{{ $user->resolvedAvatarUrl() }}" alt="" class="h-20 w-20 rounded-full object-cover ring-2 ring-slate-200">
+                @else
+                    <span class="inline-flex h-20 w-20 items-center justify-center rounded-full bg-slate-100 text-2xl font-semibold text-slate-500 ring-2 ring-slate-200">{{ strtoupper(substr($user->name ?: $user->email, 0, 1)) }}</span>
+                @endif
+                <div class="min-w-0 flex-1 space-y-3">
+                    <div>
+                        <label for="avatar_photo" class="block text-sm font-medium text-slate-700">Upload photo</label>
+                        <input type="file" id="avatar_photo" name="avatar_photo" accept="image/jpeg,image/png,image/webp,image/gif"
+                            class="mt-1 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium">
+                        <p class="mt-1 text-xs text-slate-500">JPG, PNG, or WebP. Max 2 MB. Upload takes priority over the link below.</p>
+                    </div>
+                    @if ($user->avatar_disk_path)
+                        <label class="inline-flex items-center gap-2 text-sm text-slate-700">
+                            <input type="checkbox" name="remove_avatar_upload" value="1" class="rounded border-slate-300 text-[var(--pc-accent)]">
+                            Remove uploaded photo
+                        </label>
+                    @endif
+                </div>
+            </div>
+            <p class="mt-4 text-sm text-slate-600">Or paste a photo URL (optional). Links must be valid; we’ll add <code class="rounded bg-slate-100 px-1 text-xs">https://</code> if missing.</p>
             <div class="mt-4 grid gap-4 sm:grid-cols-2">
                 <div class="sm:col-span-2">
-                    <label for="avatar_url" class="block text-sm font-medium text-slate-700">Profile photo URL</label>
+                    <label for="avatar_url" class="block text-sm font-medium text-slate-700">Profile photo URL (optional)</label>
                     <input type="text" id="avatar_url" name="avatar_url" value="{{ old('avatar_url', $user->avatar_url) }}" placeholder="https://…"
                         class="pc-ring-focus mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-slate-900 shadow-sm focus:border-[color-mix(in_srgb,var(--pc-accent)_45%,#cbd5e1)]">
                 </div>
@@ -76,6 +97,34 @@
                 </div>
             </div>
         </section>
+
+        @if (! $user->coachesAnySpace())
+            <section class="rounded-2xl border border-teal-200/80 bg-teal-50/40 p-6 shadow-sm">
+                <h2 class="text-sm font-semibold uppercase tracking-wide text-teal-900">Become a coach</h2>
+                <p class="mt-2 text-sm text-slate-700">Run your own learning space with programs, bookings, and a learner catalog.</p>
+                <a href="{{ route('spaces.create') }}" class="mt-4 inline-flex rounded-full bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-700">Create a coaching space</a>
+                <p class="mt-4 text-xs text-slate-600">Optional: share licence or business registration details (e.g. CAC, professional credential) for our records.</p>
+                <div class="mt-3 space-y-3">
+                    <div>
+                        <label for="coach_credentials_note" class="block text-sm font-medium text-slate-700">Credential / registration notes</label>
+                        <textarea id="coach_credentials_note" name="coach_credentials_note" rows="3" placeholder="Licence number, CAC registration, accrediting body…"
+                            class="pc-ring-focus mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 shadow-sm">{{ old('coach_credentials_note', $user->coach_credentials_note) }}</textarea>
+                    </div>
+                    <div>
+                        <label for="coach_credentials_file" class="block text-sm font-medium text-slate-700">Upload document (PDF or image)</label>
+                        <input type="file" id="coach_credentials_file" name="coach_credentials_file" accept=".pdf,image/*"
+                            class="mt-1 block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-sm">
+                        @if ($user->resolvedCoachCredentialsUrl())
+                            <p class="mt-2 text-xs text-slate-600">Current file: <a href="{{ $user->resolvedCoachCredentialsUrl() }}" class="font-medium text-teal-800 underline" target="_blank" rel="noopener">View upload</a></p>
+                            <label class="mt-2 inline-flex items-center gap-2 text-sm text-slate-700">
+                                <input type="checkbox" name="remove_coach_credentials_file" value="1" class="rounded border-slate-300 text-teal-600">
+                                Remove uploaded document
+                            </label>
+                        @endif
+                    </div>
+                </div>
+            </section>
+        @endif
 
         <section class="rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-[var(--pc-shadow)] backdrop-blur-sm">
             <h2 class="text-sm font-semibold uppercase tracking-wide text-slate-500">Preferences</h2>

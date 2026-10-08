@@ -5,13 +5,10 @@
         class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
 </div>
 <div>
-    <label for="slug" class="block text-sm font-medium text-stone-700">Slug</label>
+    <label for="slug" class="block text-sm font-medium text-stone-700">Slug <span class="font-normal text-stone-500">(optional)</span></label>
     <input id="slug" name="slug" type="text" value="{{ old('slug', $p->slug ?? '') }}"
-        @if ($p) required @endif
         class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
-    @if (! $p)
-        <p class="mt-1 text-xs text-stone-500">Leave blank to auto-generate from title.</p>
-    @endif
+    <p class="mt-1 text-xs text-stone-500">Leave blank to auto-generate from title.</p>
 </div>
 <div>
     <label for="summary" class="block text-sm font-medium text-stone-700">Summary</label>

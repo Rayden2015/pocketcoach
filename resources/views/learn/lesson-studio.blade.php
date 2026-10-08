@@ -13,6 +13,8 @@
 @endphp
 
 @section('content')
+    @include('learn.partials.course-completed-modal')
+
     <div
         id="lesson-studio"
         class="flex h-[100dvh] flex-col"
@@ -26,6 +28,9 @@
         <header class="flex shrink-0 flex-wrap items-center gap-2 border-b border-white/10 bg-stone-950/95 px-3 py-2 sm:px-4">
             <a href="{{ route('learn.lesson', [$tenant, $lesson]) }}" class="rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-stone-200 hover:bg-white/10">
                 ← Exit studio
+            </a>
+            <a href="{{ route('learn.course', [$tenant, $course]) }}" class="hidden rounded-full border border-white/15 px-3 py-1.5 text-xs font-semibold text-stone-200 hover:bg-white/10 sm:inline-flex" title="Course outline">
+                Outline
             </a>
             <div class="min-w-0 flex-1">
                 <p class="truncate text-xs font-semibold uppercase tracking-wide text-teal-300/90">{{ str_replace('_', ' ', $lesson->lesson_type) }} studio</p>
@@ -85,7 +90,7 @@
                     <label class="flex cursor-pointer items-start gap-2 text-xs text-stone-300">
                         <input type="checkbox" name="notes_is_public" value="1" class="mt-0.5 rounded border-stone-600 bg-stone-950 text-teal-600 focus:ring-teal-500"
                             @checked(old('notes_is_public', $progress->notes_is_public ?? false))>
-                        <span>Share this note with other learners on the lesson page</span>
+                        <span>Share with classmates — they can see this note on this lesson only</span>
                     </label>
                     <div class="flex flex-wrap gap-2">
                         <button type="submit" name="intent" value="save_notes" class="rounded-full border border-white/15 bg-white/5 px-4 py-2 text-xs font-semibold text-white hover:bg-white/10">

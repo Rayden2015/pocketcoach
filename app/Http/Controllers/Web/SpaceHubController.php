@@ -34,8 +34,13 @@ class SpaceHubController extends Controller
             ->values()
             ->all();
 
+        $statsPeriodDays = (int) request()->query('days', 7);
+        if (! in_array($statsPeriodDays, [7, 30, 90], true)) {
+            $statsPeriodDays = 7;
+        }
+
         $coachSnapshots = $staffTenantIds !== []
-            ? app(CoachSpaceSnapshotBuilder::class)->buildMany($staffTenantIds)
+            ? app(CoachSpaceSnapshotBuilder::class)->buildMany($staffTenantIds, $statsPeriodDays)
             : [];
 
         $leadIdSet = collect($staffTenantIds)->flip();
@@ -50,7 +55,7 @@ class SpaceHubController extends Controller
             'spaces_led' => count($staffTenantIds),
             'learners_with_enrollment' => 0,
             'active_enrollments' => 0,
-            'lesson_completions_7d' => 0,
+            'lesson_completions_period' => 0,
             'programs_live' => 0,
         ];
 
@@ -61,7 +66,7 @@ class SpaceHubController extends Controller
             }
             $aggregate['learners_with_enrollment'] += (int) $snap['learners_with_enrollment'];
             $aggregate['active_enrollments'] += (int) $snap['active_enrollments'];
-            $aggregate['lesson_completions_7d'] += (int) $snap['lesson_completions_7d'];
+            $aggregate['lesson_completions_period'] += (int) ($snap['lesson_completions_period'] ?? $snap['lesson_completions_7d']);
             $aggregate['programs_live'] += (int) $snap['programs_live'];
         }
 
@@ -72,6 +77,7 @@ class SpaceHubController extends Controller
             'memberships' => $memberships,
             'coachSnapshots' => $coachSnapshots,
             'aggregateCoachStats' => $aggregate,
+            'coachStatsPeriodDays' => $statsPeriodDays,
         ]);
     }
 }

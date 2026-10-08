@@ -64,4 +64,31 @@ class CourseSearchApiTest extends TestCase
             ->assertJsonPath('data.0.tenant_slug', 'sp')
             ->assertJsonPath('data.0.title', 'Unique Alpha Course');
     }
+
+    public function test_search_discovers_course_without_membership(): void
+    {
+        $tenant = Tenant::query()->create(['name' => 'Open', 'slug' => 'open', 'status' => Tenant::STATUS_ACTIVE]);
+        $program = Program::query()->create([
+            'tenant_id' => $tenant->id,
+            'title' => 'Prog',
+            'slug' => 'prog',
+            'sort_order' => 0,
+            'is_published' => true,
+        ]);
+        Course::query()->create([
+            'tenant_id' => $tenant->id,
+            'program_id' => $program->id,
+            'title' => 'Public Yoga Foundations',
+            'slug' => 'yoga',
+            'sort_order' => 0,
+            'is_published' => true,
+        ]);
+
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson('/api/v1/search/courses?q=Yoga')
+            ->assertOk()
+            ->assertJsonPath('data.0.title', 'Public Yoga Foundations')
+            ->assertJsonPath('data.0.has_access', false);
+    }
 }

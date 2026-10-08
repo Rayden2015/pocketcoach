@@ -74,7 +74,7 @@ class MyLearningWebTest extends TestCase
             ->assertOk()
             ->assertSee('My Course', false)
             ->assertSee('Space', false)
-            ->assertSee('Continue learning', false);
+            ->assertSee('Start course', false);
     }
 
     public function test_my_learning_empty_when_not_enrolled(): void

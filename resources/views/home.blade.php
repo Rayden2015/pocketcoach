@@ -9,6 +9,9 @@
             Browse spaces below. <a href="{{ route('login') }}" class="font-semibold text-[var(--pc-accent)] hover:underline">Log in</a> or register from any space when you’re ready.
         </p>
         <div class="mt-8 flex flex-wrap gap-3">
+            <a href="{{ route('search.courses') }}" class="inline-flex rounded-full border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-[var(--pc-brand)] shadow-sm hover:border-[var(--pc-accent)]">
+                Discover courses
+            </a>
             @auth
                 <a href="{{ route('my-learning') }}" class="pc-btn-primary inline-flex rounded-full px-5 py-2.5 text-sm font-semibold shadow-md">
                     My learning

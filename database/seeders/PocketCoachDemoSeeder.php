@@ -39,6 +39,7 @@ class PocketCoachDemoSeeder extends Seeder
         $this->seedSuperAdmin();
         $this->seedAdeolaTenant();
         $this->seedNorthstarTenant();
+        $this->call(PocketCoachShowcaseSeeder::class);
     }
 
     private function seedSuperAdmin(): void

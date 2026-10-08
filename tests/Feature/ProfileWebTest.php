@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ProfileWebTest extends TestCase
@@ -68,5 +70,62 @@ class ProfileWebTest extends TestCase
         $this->assertSame('https://coach.example', $user->website_url);
         $this->assertNull($user->twitter_url);
         $this->assertSame('Africa/Lagos', $user->timezone);
+    }
+
+    public function test_learner_profile_shows_become_a_coach_section(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user);
+
+        $this->get('/profile')
+            ->assertOk()
+            ->assertSee('Become a coach', false)
+            ->assertSee('Create a coaching space', false);
+    }
+
+    public function test_profile_avatar_upload_is_stored(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create([
+            'name' => 'Sam',
+            'timezone' => 'Africa/Accra',
+            'locale' => 'en',
+        ]);
+        $this->actingAs($user);
+
+        $this->put('/profile', [
+            'name' => 'Sam',
+            'timezone' => 'Africa/Accra',
+            'locale' => 'en',
+            'avatar_photo' => UploadedFile::fake()->image('avatar.jpg', 200, 200),
+        ])->assertRedirect(route('profile'));
+
+        $user->refresh();
+        $this->assertNotNull($user->avatar_disk_path);
+        Storage::disk('public')->assertExists($user->avatar_disk_path);
+    }
+
+    public function test_profile_coach_credentials_upload(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create([
+            'name' => 'Sam',
+            'timezone' => 'Africa/Accra',
+            'locale' => 'en',
+        ]);
+        $this->actingAs($user);
+
+        $this->put('/profile', [
+            'name' => 'Sam',
+            'timezone' => 'Africa/Accra',
+            'locale' => 'en',
+            'coach_credentials_note' => 'CAC RC123456',
+            'coach_credentials_file' => UploadedFile::fake()->create('cac.pdf', 50),
+        ])->assertRedirect(route('profile'));
+
+        $user->refresh();
+        $this->assertSame('CAC RC123456', $user->coach_credentials_note);
+        $this->assertNotNull($user->coach_credentials_disk_path);
+        Storage::disk('public')->assertExists($user->coach_credentials_disk_path);
     }
 }

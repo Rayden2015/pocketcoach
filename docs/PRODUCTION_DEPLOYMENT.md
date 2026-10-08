@@ -26,8 +26,18 @@ php artisan test                 # 213+ feature tests
 
 - `2026_08_09_100000_create_space_announcements_table`
 - `2026_08_09_100001_create_device_tokens_table`
+- `2026_10_08_120000_create_lesson_resources_table`
+- `2026_10_08_120001_add_avatar_upload_and_coach_credentials_to_users_table`
 
 Earlier unreleased migrations on fresh prod DB will also run in order (course reviews, cover images, etc.).
+
+**Optional demo data for QA** (staging only — do not re-seed production with demo users unless intended):
+
+```bash
+php artisan db:seed --class=PocketCoachDemoSeeder
+```
+
+Includes Adeola, Northstar, Kemi Wellness showcase content and `learner@pocketcoach.test` / `password`.
 
 ---
 

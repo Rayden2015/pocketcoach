@@ -23,12 +23,11 @@
         </div>
     </div>
 
-    @if (auth()->user()->coachesAnySpace())
-        <div class="mb-8 rounded-2xl border border-[color-mix(in_srgb,var(--pc-accent)_35%,#e2e8f0)] bg-[color-mix(in_srgb,var(--pc-accent)_10%,white)] px-5 py-4 text-sm text-slate-900 shadow-sm">
-            <a href="{{ route('my-coaching') }}" class="font-semibold text-[var(--pc-brand)] underline decoration-[color-mix(in_srgb,var(--pc-accent)_50%,transparent)] decoration-2 underline-offset-2 hover:opacity-90">My coaching</a>
-            <span class="text-slate-700"> — spaces you run and coach tools.</span>
-        </div>
-    @endif
+    <section class="mb-8 rounded-2xl border border-slate-200/90 bg-white/95 px-5 py-5 shadow-sm" aria-labelledby="upcoming-heading">
+        <h2 id="upcoming-heading" class="text-sm font-semibold uppercase tracking-wide text-slate-500">Coming up</h2>
+        <p class="mt-2 text-sm text-slate-700">A calendar of sessions, new programs, and reminders will appear here. For now, check notifications and your spaces below.</p>
+        <p class="mt-2 text-xs text-slate-500">You’ll get alerts when coaches publish programs, open booking slots, or post space announcements.</p>
+    </section>
 
     @if ($courses->isEmpty())
         <div class="rounded-3xl border border-dashed border-slate-300/80 bg-white/90 px-8 py-16 text-center shadow-[var(--pc-shadow)] backdrop-blur-sm">
@@ -101,11 +100,17 @@
                         <div class="mt-6 flex flex-col gap-2 border-t border-slate-100 pt-5">
                             <a href="{{ $row['continue_url'] }}"
                                 class="pc-btn-primary inline-flex w-full items-center justify-center rounded-full px-4 py-3 text-center text-sm font-semibold shadow-md">
-                                {{ $row['is_complete'] ? 'Review course' : 'Continue learning' }}
+                                @if ($row['is_complete'])
+                                    Review course
+                                @elseif ($row['lessons_completed'] === 0)
+                                    Start course
+                                @else
+                                    Resume course
+                                @endif
                             </a>
-                            <a href="{{ route('learn.catalog', $tenant) }}"
+                            <a href="{{ route('learn.dashboard', $tenant) }}"
                                 class="text-center text-xs font-semibold text-[var(--pc-accent)] hover:text-[var(--pc-brand)] hover:underline">
-                                More from {{ $tenant->name }} →
+                                My Space — {{ $tenant->name }} →
                             </a>
                         </div>
                     </div>
@@ -118,6 +123,7 @@
         <h2 class="text-lg font-bold text-[var(--pc-brand)]">Explore spaces</h2>
         <p class="mt-2 max-w-2xl text-sm text-slate-600">
             Browse what’s published; join a space when you want to learn there.
+            <a href="{{ route('search.courses') }}" class="font-medium text-teal-800 hover:underline">Search all courses</a> across PocketCoach.
         </p>
 
         @if ($discoverSpaces->isNotEmpty())

@@ -37,8 +37,8 @@
                     <p class="mt-1 text-xl font-bold tabular-nums text-stone-900">{{ $snap['programs_live'] }} / {{ $snap['programs_draft'] }}</p>
                 </div>
                 <div class="min-w-0 rounded-2xl border border-stone-200 bg-white px-3 py-3 shadow-sm" role="listitem">
-                    <p class="text-[10px] font-semibold uppercase tracking-wide text-stone-500">Completions (7d)</p>
-                    <p class="mt-1 text-xl font-bold tabular-nums text-stone-900">{{ $snap['lesson_completions_7d'] }}</p>
+                    <p class="text-[10px] font-semibold uppercase tracking-wide text-stone-500">Completions ({{ $snap['stats_period_days'] ?? 7 }}d)</p>
+                    <p class="mt-1 text-xl font-bold tabular-nums text-stone-900">{{ $snap['lesson_completions_period'] ?? $snap['lesson_completions_7d'] }}</p>
                     <p class="text-[10px] leading-snug text-stone-500">{{ $snap['courses_live'] }} courses · {{ $snap['reflection_prompts_live'] }} live prompts</p>
                 </div>
             </div>

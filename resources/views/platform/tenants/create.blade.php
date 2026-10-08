@@ -14,8 +14,9 @@
                 class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
         </div>
         <div>
-            <label for="slug" class="block text-sm font-medium text-stone-700">Slug</label>
-            <input id="slug" type="text" name="slug" value="{{ old('slug') }}" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+            <label for="slug" class="block text-sm font-medium text-stone-700">Slug <span class="font-normal text-stone-500">(optional)</span></label>
+            <p class="text-xs text-stone-500">Auto-generated from name when left blank.</p>
+            <input id="slug" type="text" name="slug" value="{{ old('slug') }}" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
                 class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 font-mono text-sm text-stone-900 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
         </div>
         <div>

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
+use App\Services\TenantSlugGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -12,6 +13,10 @@ use Illuminate\View\View;
 
 class TenantAdminController extends Controller
 {
+    public function __construct(
+        private TenantSlugGenerator $tenantSlugs,
+    ) {}
+
     public function index(): View
     {
         $tenants = Tenant::query()->orderBy('name')->paginate(20);
@@ -26,25 +31,16 @@ class TenantAdminController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $reserved = array_map('strtolower', config('tenancy.reserved_slugs', []));
-
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'slug' => [
-                'required',
-                'string',
-                'max:63',
-                'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::notIn($reserved),
-                Rule::unique('tenants', 'slug'),
-            ],
+            'slug' => $this->tenantSlugs->optionalInputRules(),
             'status' => ['required', Rule::in([Tenant::STATUS_ACTIVE, Tenant::STATUS_SUSPENDED])],
             'custom_domain' => ['nullable', 'string', 'max:255'],
         ]);
 
         $tenant = Tenant::query()->create([
             'name' => $validated['name'],
-            'slug' => Str::lower($validated['slug']),
+            'slug' => $this->tenantSlugs->generate($validated['slug'] ?? null, $validated['name']),
             'status' => $validated['status'],
             'custom_domain' => $validated['custom_domain'] ?? null,
             'branding' => ['primary' => '#0d9488'],
@@ -62,18 +58,9 @@ class TenantAdminController extends Controller
 
     public function update(Request $request, Tenant $adminTenant): RedirectResponse
     {
-        $reserved = array_map('strtolower', config('tenancy.reserved_slugs', []));
-
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'slug' => [
-                'required',
-                'string',
-                'max:63',
-                'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::notIn($reserved),
-                Rule::unique('tenants', 'slug')->ignore($adminTenant->id),
-            ],
+            'slug' => $this->tenantSlugs->optionalInputRules($adminTenant->id),
             'status' => ['required', Rule::in([Tenant::STATUS_ACTIVE, Tenant::STATUS_SUSPENDED])],
             'custom_domain' => ['nullable', 'string', 'max:255'],
             'branding_json' => ['nullable', 'string', 'max:65535'],
@@ -89,9 +76,14 @@ class TenantAdminController extends Controller
             $branding = $decoded;
         }
 
+        $slugInput = trim((string) ($validated['slug'] ?? ''));
+        $slug = $slugInput !== ''
+            ? Str::lower($slugInput)
+            : ($adminTenant->slug ?: $this->tenantSlugs->generate(null, $validated['name'], $adminTenant->id));
+
         $adminTenant->fill([
             'name' => $validated['name'],
-            'slug' => Str::lower($validated['slug']),
+            'slug' => $slug,
             'status' => $validated['status'],
             'custom_domain' => $validated['custom_domain'] ?: null,
             'branding' => $branding,

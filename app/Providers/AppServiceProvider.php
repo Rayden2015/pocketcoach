@@ -10,6 +10,7 @@ use App\Listeners\LogQueueJobFailed;
 use App\Listeners\SendFcmPushOnNotification;
 use App\Models\Booking;
 use App\Models\LessonProgress;
+use App\Models\LessonResource;
 use App\Models\ReflectionPrompt;
 use App\Models\ReflectionResponse;
 use App\Models\SpaceAnnouncement;
@@ -19,6 +20,8 @@ use App\Services\Payments\PaystackClient;
 use App\Services\Payments\PaystackGateway;
 use App\Services\TaskBoard\NullTaskBoardGateway;
 use App\Services\TaskBoard\TrelloTaskBoardGateway;
+use App\View\Composers\AppLayoutComposer;
+use Illuminate\Support\Facades\View;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Events\NotificationFailed;
@@ -90,6 +93,8 @@ class AppServiceProvider extends ServiceProvider
 
         ReflectionPrompt::observe(ReflectionPromptObserver::class);
 
+        View::composer('layouts.app', AppLayoutComposer::class);
+
         Route::bind('tenant', function (string $value): Tenant {
             $slug = strtolower($value);
             if (in_array($slug, config('tenancy.reserved_slugs', []), true)) {
@@ -153,6 +158,33 @@ class AppServiceProvider extends ServiceProvider
 
             return SpaceAnnouncement::query()
                 ->where('tenant_id', $tenant->id)
+                ->whereKey($value)
+                ->firstOrFail();
+        });
+
+        Route::bind('lessonResource', function (string $value, \Illuminate\Routing\Route $route): LessonResource {
+            $tenant = $route->parameter('tenant');
+            if (! $tenant instanceof Tenant) {
+                if (! is_string($tenant)) {
+                    abort(404);
+                }
+                $tenant = Tenant::query()->where('slug', strtolower($tenant))->firstOrFail();
+            }
+
+            $lesson = $route->parameter('lesson');
+            if (! $lesson instanceof \App\Models\Lesson) {
+                if (! is_numeric($lesson)) {
+                    abort(404);
+                }
+                $lesson = \App\Models\Lesson::query()
+                    ->where('tenant_id', $tenant->id)
+                    ->whereKey((int) $lesson)
+                    ->firstOrFail();
+            }
+
+            return LessonResource::query()
+                ->where('tenant_id', $tenant->id)
+                ->where('lesson_id', $lesson->id)
                 ->whereKey($value)
                 ->firstOrFail();
         });

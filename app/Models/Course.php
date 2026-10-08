@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -46,6 +47,19 @@ class Course extends Model
             'is_published' => 'boolean',
             'is_featured' => 'boolean',
         ];
+    }
+
+    /**
+     * Published courses on active, catalog-visible spaces (same bar as home / search discovery).
+     *
+     * @param  Builder<Course>  $query
+     */
+    public function scopePublishedOnPublicCatalog(Builder $query): void
+    {
+        $query->where('is_published', true)
+            ->whereHas('tenant', function (Builder $tenant): void {
+                $tenant->activeForCatalog()->catalogDiscoverable();
+            });
     }
 
     /**

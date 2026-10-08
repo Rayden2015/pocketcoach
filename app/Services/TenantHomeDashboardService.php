@@ -18,6 +18,7 @@ final class TenantHomeDashboardService
         private ContinueLearningService $continueLearning,
         private CoachSpaceSnapshotBuilder $coachSnapshots,
         private LatestReflectionPromptService $latestReflection,
+        private LearnerActivityMetricsService $activityMetrics,
     ) {}
 
     /**
@@ -41,8 +42,12 @@ final class TenantHomeDashboardService
 
         $learner = $this->learnerSection($user, $tenant);
 
+        $statsPeriodDays = $this->normalizeCoachStatsDays(
+            (int) request()->query('stats_days', 7)
+        );
+
         $coach = ($membershipPayload['is_staff'] ?? false)
-            ? $this->coachSection($tenant)
+            ? $this->coachSection($tenant, $statsPeriodDays)
             : null;
 
         return [
@@ -58,6 +63,9 @@ final class TenantHomeDashboardService
     private function learnerSection(User $user, Tenant $tenant): array
     {
         $courseIds = $this->access->accessibleCourseIdsForUserInTenant($user, $tenant->id);
+
+        $minutesLearned7d = $this->activityMetrics->minutesLearned($user->id, $tenant->id, 7);
+        $minutesLearned30d = $this->activityMetrics->minutesLearned($user->id, $tenant->id, 30);
 
         $seven = now()->subDays(7);
         $thirty = now()->subDays(30);
@@ -141,6 +149,8 @@ final class TenantHomeDashboardService
         }
 
         return [
+            'minutes_learned_7d' => $minutesLearned7d,
+            'minutes_learned_30d' => $minutesLearned30d,
             'lessons_completed_7d' => $lessonsCompleted7d,
             'lessons_completed_30d' => $lessonsCompleted30d,
             'courses_enrolled' => count($courseIds),
@@ -157,9 +167,9 @@ final class TenantHomeDashboardService
     /**
      * @return array<string, int>
      */
-    private function coachSection(Tenant $tenant): array
+    private function coachSection(Tenant $tenant, int $statsPeriodDays): array
     {
-        $snapshot = $this->coachSnapshots->build($tenant->id);
+        $snapshot = $this->coachSnapshots->build($tenant->id, $statsPeriodDays);
 
         $scheduledPending = ReflectionPrompt::query()
             ->where('tenant_id', $tenant->id)
@@ -171,5 +181,10 @@ final class TenantHomeDashboardService
         return array_merge($snapshot, [
             'scheduled_reflections_pending' => $scheduledPending,
         ]);
+    }
+
+    private function normalizeCoachStatsDays(int $days): int
+    {
+        return in_array($days, [7, 30, 90], true) ? $days : 7;
     }
 }

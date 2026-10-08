@@ -19,7 +19,7 @@ class AuthLoginRedirectTest extends TestCase
             ->assertSee('Sign in', false);
     }
 
-    public function test_global_login_redirects_to_continue_when_user_has_exactly_one_space(): void
+    public function test_global_login_redirects_to_my_learning_when_user_has_exactly_one_space(): void
     {
         $tenant = Tenant::query()->create(['name' => 'One', 'slug' => 'one', 'status' => Tenant::STATUS_ACTIVE]);
         $user = User::factory()->create();
@@ -32,7 +32,7 @@ class AuthLoginRedirectTest extends TestCase
         $this->post('/login', [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect(route('learn.continue', $tenant));
+        ])->assertRedirect(route('my-learning'));
     }
 
     public function test_global_login_redirects_to_my_learning_when_user_has_no_spaces(): void

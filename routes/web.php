@@ -14,6 +14,7 @@ use App\Http\Controllers\Web\Coach\CourseController as CoachCourseController;
 use App\Http\Controllers\Web\Coach\CourseReviewController as CoachCourseReviewController;
 use App\Http\Controllers\Web\Coach\LearnerSubmissionController as CoachLearnerSubmissionController;
 use App\Http\Controllers\Web\Coach\LessonController as CoachLessonController;
+use App\Http\Controllers\Web\Coach\LessonResourceController as CoachLessonResourceController;
 use App\Http\Controllers\Web\Coach\ModuleController as CoachModuleController;
 use App\Http\Controllers\Web\Coach\ProgramController as CoachProgramController;
 use App\Http\Controllers\Web\Coach\ReflectionPromptController as CoachReflectionPromptController;
@@ -47,6 +48,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
 
+Route::get('/search', [CourseSearchController::class, 'index'])->name('search.courses');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/login', [AuthenticatedSessionController::class, 'store']);
@@ -64,8 +67,6 @@ Route::middleware('auth')->group(function (): void {
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
     Route::get('/my-learning', [MyLearningController::class, 'index'])->name('my-learning');
-
-    Route::get('/search', [CourseSearchController::class, 'index'])->name('search.courses');
 
     Route::get('/my-coaching', [SpaceHubController::class, 'index'])->name('my-coaching');
     Route::permanentRedirect('/dashboard', '/my-coaching');
@@ -193,6 +194,8 @@ Route::prefix('{tenant:slug}')->group(function (): void {
             Route::get('lessons/{lesson}/edit', [CoachLessonController::class, 'edit'])->name('lessons.edit');
             Route::put('lessons/{lesson}', [CoachLessonController::class, 'update'])->name('lessons.update');
             Route::delete('lessons/{lesson}', [CoachLessonController::class, 'destroy'])->name('lessons.destroy');
+            Route::post('lessons/{lesson}/resources', [CoachLessonResourceController::class, 'store'])->name('lessons.resources.store');
+            Route::delete('lessons/{lesson}/resources/{lessonResource}', [CoachLessonResourceController::class, 'destroy'])->name('lessons.resources.destroy');
 
             Route::get('learner-submissions', [CoachLearnerSubmissionController::class, 'index'])
                 ->name('learner-submissions.index');

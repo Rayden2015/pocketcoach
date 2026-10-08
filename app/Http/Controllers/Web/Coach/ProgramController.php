@@ -90,7 +90,7 @@ class ProgramController extends Controller
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'slug' => [
-                'required',
+                'nullable',
                 'string',
                 'max:255',
                 Rule::unique('programs', 'slug')
@@ -105,9 +105,14 @@ class ProgramController extends Controller
             'remove_image' => ['nullable', 'boolean'],
         ]);
 
+        $slugInput = trim((string) ($validated['slug'] ?? ''));
+        $slug = $slugInput !== ''
+            ? $slugInput
+            : ($program->slug ?: $this->uniqueProgramSlug($tenant->id, Str::slug($validated['title'])));
+
         $program->fill([
             'title' => $validated['title'],
-            'slug' => $validated['slug'],
+            'slug' => $slug,
             'summary' => $validated['summary'] ?? null,
             'image_disk_path' => $this->catalogImages->pathAfterUpdate(
                 $request,

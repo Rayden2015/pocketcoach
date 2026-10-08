@@ -21,7 +21,8 @@ class LearnSpaceJoinController extends Controller
 
         if ($existing !== null) {
             return redirect()
-                ->route('learn.catalog', $tenant)
+                ->route('learn.dashboard', $tenant)
+                ->withFragment('courses-to-enroll')
                 ->with('status', 'You are already a member of this space.');
         }
 
@@ -32,7 +33,8 @@ class LearnSpaceJoinController extends Controller
         ]);
 
         return redirect()
-            ->route('learn.catalog', $tenant)
+            ->route('learn.dashboard', $tenant)
+            ->withFragment('courses-to-enroll')
             ->with('status', 'You joined this space as a learner. Open a course below to enroll when free access is available.');
     }
 }

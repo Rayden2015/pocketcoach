@@ -8,6 +8,7 @@ use App\Models\LessonProgress;
 use App\Models\Tenant;
 use App\Services\CourseAccessService;
 use App\Services\CourseCurriculumService;
+use App\Services\CourseProgressService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -15,6 +16,7 @@ class LearnLessonController extends Controller
 {
     public function __construct(
         private CourseAccessService $access,
+        private CourseProgressService $courseProgress,
     ) {}
 
     public function show(Tenant $tenant, Lesson $lesson): View|RedirectResponse
@@ -61,7 +63,7 @@ class LearnLessonController extends Controller
      */
     private function lessonContext(Tenant $tenant, Lesson $lesson): array|RedirectResponse
     {
-        $lesson->load(['module.course', 'course']);
+        $lesson->load(['module.course', 'course', 'resources']);
         $course = $lesson->module?->course ?? $lesson->course;
         abort_unless($course !== null && $course->tenant_id === $tenant->id, 404);
 
@@ -103,6 +105,8 @@ class LearnLessonController extends Controller
             ->limit(50)
             ->get();
 
+        $courseProgress = $this->courseProgress->forCourse($course, auth()->user());
+
         return [
             'tenant' => $tenant,
             'course' => $course,
@@ -112,6 +116,9 @@ class LearnLessonController extends Controller
             'prevLesson' => $prevLesson,
             'nextLesson' => $nextLesson,
             'completedLessonIds' => $completedLessonIds,
+            'lessonsTotal' => $courseProgress['lessons_total'],
+            'lessonsCompleted' => $courseProgress['lessons_completed'],
+            'courseProgressPercent' => $courseProgress['percent'],
         ];
     }
 }

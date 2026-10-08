@@ -6,18 +6,21 @@ use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
+use App\Services\TenantSlugGenerator;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
 class CreateSpaceController extends Controller
 {
+    public function __construct(
+        private TenantSlugGenerator $tenantSlugs,
+    ) {}
+
     public function create(): View
     {
         return view('create-space');
@@ -25,18 +28,9 @@ class CreateSpaceController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $reserved = array_map('strtolower', config('tenancy.reserved_slugs', []));
-
         $validated = $request->validate([
             'space_name' => ['required', 'string', 'max:255'],
-            'slug' => [
-                'required',
-                'string',
-                'max:63',
-                'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::notIn($reserved),
-                Rule::unique('tenants', 'slug'),
-            ],
+            'slug' => $this->tenantSlugs->optionalInputRules(),
             'welcome_headline' => ['nullable', 'string', 'max:500'],
             'primary_color' => ['nullable', 'string', 'max:7', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'name' => ['required', 'string', 'max:255'],
@@ -44,7 +38,7 @@ class CreateSpaceController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
-        $slug = Str::lower($validated['slug']);
+        $slug = $this->tenantSlugs->generate($validated['slug'] ?? null, $validated['space_name']);
 
         $user = null;
         $tenant = null;

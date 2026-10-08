@@ -6,6 +6,17 @@
     <div class="border-b border-stone-100 px-4 py-3">
         <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Course content</p>
         <p class="mt-0.5 text-sm font-semibold text-stone-900">{{ $course->title }}</p>
+        @if (($lessonsTotal ?? 0) > 0 && ($canAccess ?? false))
+            <div class="mt-3">
+                <div class="flex items-center justify-between text-[10px] font-medium text-stone-500">
+                    <span>Progress</span>
+                    <span>{{ $lessonsCompleted ?? 0 }}/{{ $lessonsTotal }} · {{ $courseProgressPercent ?? 0 }}%</span>
+                </div>
+                <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-stone-100">
+                    <div class="h-full rounded-full bg-teal-600 transition-all" style="width: {{ $courseProgressPercent ?? 0 }}%"></div>
+                </div>
+            </div>
+        @endif
     </div>
     <div class="max-h-[min(70vh,32rem)] overflow-y-auto">
         @if ($course->rootLessons->isNotEmpty())

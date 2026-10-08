@@ -12,6 +12,8 @@
 @endphp
 
 @section('content')
+    @include('learn.partials.course-completed-modal')
+
     <div
         class="fixed left-0 right-0 top-14 z-40 h-1.5 bg-stone-200/90 shadow-sm"
         id="lesson-reading-progress"
@@ -90,6 +92,8 @@
                 </div>
             </article>
 
+            @include('learn.partials.lesson-resources', ['lesson' => $lesson])
+
             <section class="mt-6 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-6">
                 <h2 class="text-sm font-bold text-stone-900">Notes &amp; progress</h2>
                 <form method="POST" action="{{ route('learn.lesson.progress', [$tenant, $lesson]) }}" id="lesson-progress-form" class="mt-4 space-y-4">
@@ -104,7 +108,7 @@
                     <label class="flex cursor-pointer items-start gap-2 text-sm text-stone-700">
                         <input type="checkbox" name="notes_is_public" value="1" class="mt-1 rounded border-stone-300 text-teal-600 focus:ring-teal-500"
                             @checked(old('notes_is_public', $progress->notes_is_public ?? false))>
-                        <span><span class="font-medium">Share with other learners</span> — when checked, enrolled learners can read this note on this lesson page (not on other lessons).</span>
+                        <span><span class="font-medium">Share with classmates</span> — other learners enrolled in this course can see your note on this lesson only.</span>
                     </label>
                     <div class="flex flex-wrap items-center gap-3">
                         <button type="submit" name="intent" value="save_notes" class="rounded-full border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-stone-800 shadow-sm hover:bg-stone-50">
@@ -165,6 +169,9 @@
                     'canAccess' => true,
                     'currentLesson' => $lesson,
                     'completedLessonIds' => $completedLessonIds,
+                    'lessonsTotal' => $lessonsTotal,
+                    'lessonsCompleted' => $lessonsCompleted,
+                    'courseProgressPercent' => $courseProgressPercent,
                 ])
             </div>
 
@@ -173,20 +180,23 @@
                 <p class="mt-2">
                     <a href="{{ route('learn.course', [$tenant, $course]) }}" class="font-medium text-teal-700 hover:underline">Course overview</a>
                     <span class="px-2 text-stone-300">·</span>
-                    <a href="{{ route('my-learning') }}" class="font-medium text-teal-700 hover:underline">My learning</a>
+                    <a href="{{ route('learn.dashboard', $tenant) }}" class="font-medium text-teal-700 hover:underline">My Space</a>
                     <span class="px-2 text-stone-300">·</span>
-                    <a href="{{ route('learn.catalog', $tenant) }}" class="font-medium text-teal-700 hover:underline">Catalog</a>
+                    <a href="{{ route('my-learning') }}" class="font-medium text-teal-700 hover:underline">My learning</a>
                 </p>
             </section>
         </div>
 
-        <aside class="sticky top-20 mt-8 hidden lg:mt-0 lg:block">
+        <aside class="sticky top-[4.25rem] z-30 mt-8 hidden max-h-[calc(100vh-5.5rem)] lg:mt-0 lg:block">
             @include('learn.partials.curriculum-tree', [
                 'tenant' => $tenant,
                 'course' => $course,
                 'canAccess' => true,
                 'currentLesson' => $lesson,
                 'completedLessonIds' => $completedLessonIds,
+                'lessonsTotal' => $lessonsTotal,
+                'lessonsCompleted' => $lessonsCompleted,
+                'courseProgressPercent' => $courseProgressPercent,
             ])
         </aside>
     </div>

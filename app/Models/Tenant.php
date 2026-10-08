@@ -101,6 +101,18 @@ class Tenant extends Model
     }
 
     /**
+     * Active (or legacy null-status) tenants eligible for public catalog / discovery.
+     *
+     * @param  Builder<Tenant>  $query
+     */
+    public function scopeActiveForCatalog(Builder $query): void
+    {
+        $query->where(function (Builder $q): void {
+            $q->where('status', self::STATUS_ACTIVE)->orWhereNull('status');
+        });
+    }
+
+    /**
      * @return HasMany<Product, $this>
      */
     public function products(): HasMany

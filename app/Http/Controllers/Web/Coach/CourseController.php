@@ -121,8 +121,9 @@ class CourseController extends Controller
         [$validated, $program] = $this->validatedCoursePayload($request, $tenant, $course);
 
         $slugInput = trim((string) ($validated['slug'] ?? ''));
-        $slugBase = $slugInput !== '' ? $slugInput : $course->slug;
-        $slug = $this->ensureUniqueSlug($tenant->id, $slugBase, $course->id);
+        $slug = $slugInput !== ''
+            ? $this->ensureUniqueSlug($tenant->id, $slugInput, $course->id)
+            : ($course->slug ?: $this->nextUniqueSlug($tenant->id, null, $validated['title'], $course->id));
 
         $course->program_id = $program?->id;
         $course->fill([

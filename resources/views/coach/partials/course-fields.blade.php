@@ -5,12 +5,10 @@
         class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
 </div>
 <div>
-    <label for="course_slug" class="block text-sm font-medium text-stone-700">Slug</label>
+    <label for="course_slug" class="block text-sm font-medium text-stone-700">Slug <span class="font-normal text-stone-500">(optional)</span></label>
     <input id="course_slug" name="slug" type="text" value="{{ old('slug', $c->slug ?? '') }}"
         class="mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 shadow-sm focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500">
-    @if (! $c)
-        <p class="mt-1 text-xs text-stone-500">Leave blank to auto-generate.</p>
-    @endif
+    <p class="mt-1 text-xs text-stone-500">Leave blank to auto-generate from title.</p>
 </div>
 <div>
     <label for="course_summary" class="block text-sm font-medium text-stone-700">Summary</label>

@@ -229,7 +229,7 @@ class LessonController extends Controller
     public function edit(Tenant $tenant, Lesson $lesson): View
     {
         abort_unless($lesson->tenant_id === $tenant->id, 404);
-        $lesson->load(['module.course.program', 'course.program']);
+        $lesson->load(['module.course.program', 'course.program', 'resources']);
 
         return view('coach.lessons.edit', [
             'tenant' => $tenant,
@@ -251,7 +251,7 @@ class LessonController extends Controller
         $baseRules = [
             'title' => ['required', 'string', 'max:255'],
             'slug' => [
-                'required',
+                'nullable',
                 'string',
                 'max:255',
                 Rule::unique('lessons', 'slug')
@@ -315,9 +315,14 @@ class LessonController extends Controller
             Storage::disk('public')->delete($lesson->media_disk_path);
         }
 
+        $slugInput = trim((string) ($validated['slug'] ?? ''));
+        $slug = $slugInput !== ''
+            ? $slugInput
+            : ($lesson->slug ?: $this->uniqueLessonSlugForCourse($courseId, Str::slug($validated['title']), $lesson->id));
+
         $lesson->fill([
             'title' => $validated['title'],
-            'slug' => $validated['slug'],
+            'slug' => $slug,
             'lesson_type' => $validated['lesson_type'],
             'body' => $validated['body'] ?? null,
             'media_url' => $nextUrl,
