@@ -6,6 +6,7 @@ import 'package:pocket_coach_mobile/providers/engagement_providers.dart';
 import 'package:pocket_coach_mobile/providers/session_provider.dart';
 import 'package:pocket_coach_mobile/providers/tenant_slug_provider.dart';
 import 'package:pocket_coach_mobile/screens/submission_conversation_screen.dart';
+import 'package:pocket_coach_mobile/widgets/zoomable_image_page.dart';
 
 class ReflectionScreen extends ConsumerStatefulWidget {
   const ReflectionScreen({super.key, required this.promptId});

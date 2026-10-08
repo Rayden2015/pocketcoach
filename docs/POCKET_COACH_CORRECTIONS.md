@@ -73,9 +73,16 @@ Combines **tenant QA (batch 1)**, **second QA batch**, and **implementation stat
 - **Captions** on video/audio (`<track>` + coach upload).
 - **Certificates** (PDF + verify URL).
 
-### Phase D — Mobile parity
-- Match nav labels and My Space merge in Flutter app.
-- Share-notes copy + upload progress on mobile studio.
+### Phase D — Mobile parity **(in progress)**
+- **Done:** Discover search (featured + spaces + auto-join), lesson resources, course-complete dialog, share-notes copy, profile photo upload + links + “Become a coach” web handoff.
+- **Still web-only:** Full coach console / lesson resource **authoring**, color picker create-space, guest browse (mobile requires login for API).
+- **Optional:** Coach credential **file** upload on mobile; lesson studio upload progress bar.
+
+### PWA + one product (recommended direction)
+- **Laravel web** is the installable PWA (`public/manifest.webmanifest`) for coaches and learners who skip the store.
+- **Flutter app** stays the native learner experience (offline-friendly shell, push, media studio).
+- **Same API + Sanctum** — no second backend. Deep links: app opens `/{slug}/learn/...`; coaches use PWA or web for heavy authoring.
+- Add a **service worker** later for offline shell + cache static assets; keep enroll/progress online-first.
 
 ---
 

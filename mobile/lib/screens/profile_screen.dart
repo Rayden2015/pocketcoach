@@ -1,11 +1,16 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import 'package:pocket_coach_mobile/api/pocket_coach_api.dart';
 import 'package:pocket_coach_mobile/providers/api_provider.dart';
 import 'package:pocket_coach_mobile/providers/membership_providers.dart';
 import 'package:pocket_coach_mobile/providers/session_provider.dart';
 import 'package:pocket_coach_mobile/providers/user_provider.dart';
+import 'package:pocket_coach_mobile/services/web_links.dart';
 
 /// Profile & account — parity with web `/profile`.
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -20,10 +25,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   final _headline = TextEditingController();
   final _bio = TextEditingController();
   final _phone = TextEditingController();
+  final _avatarUrl = TextEditingController();
+  final _linkedin = TextEditingController();
+  final _website = TextEditingController();
+  final _twitter = TextEditingController();
+  final _coachNote = TextEditingController();
   String? _timezone;
   String? _locale;
+  String? _avatarPreviewUrl;
+  String? _pendingAvatarPath;
   var _hydrated = false;
   var _saving = false;
+  final _picker = ImagePicker();
 
   static const _timezonesBase = <String>[
     'UTC',
@@ -50,7 +63,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _headline.dispose();
     _bio.dispose();
     _phone.dispose();
+    _avatarUrl.dispose();
+    _linkedin.dispose();
+    _website.dispose();
+    _twitter.dispose();
+    _coachNote.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickAvatar() async {
+    final file = await _picker.pickImage(source: ImageSource.gallery, maxWidth: 1200, imageQuality: 85);
+    if (file == null) {
+      return;
+    }
+    setState(() => _pendingAvatarPath = file.path);
   }
 
   List<String> _timezoneChoices() {
@@ -80,8 +106,31 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     _headline.text = (u['headline'] as String?) ?? '';
     _bio.text = (u['bio'] as String?) ?? '';
     _phone.text = (u['phone'] as String?) ?? '';
+    _avatarUrl.text = (u['avatar_url'] as String?) ?? '';
+    _linkedin.text = (u['linkedin_url'] as String?) ?? '';
+    _website.text = (u['website_url'] as String?) ?? '';
+    _twitter.text = (u['twitter_url'] as String?) ?? '';
+    _coachNote.text = (u['coach_credentials_note'] as String?) ?? '';
     _timezone = u['timezone'] as String? ?? 'UTC';
     _locale = u['locale'] as String? ?? 'en';
+    _avatarPreviewUrl = (u['resolved_avatar_url'] as String?) ?? (u['avatar_url'] as String?);
+  }
+
+  Map<String, String> _profileFields() {
+    String? opt(String v) => v.trim().isEmpty ? null : v.trim();
+    return {
+      'name': _name.text.trim(),
+      if (opt(_headline.text) != null) 'headline': opt(_headline.text)!,
+      if (opt(_bio.text) != null) 'bio': opt(_bio.text)!,
+      if (opt(_phone.text) != null) 'phone': opt(_phone.text)!,
+      if (opt(_avatarUrl.text) != null) 'avatar_url': opt(_avatarUrl.text)!,
+      if (opt(_linkedin.text) != null) 'linkedin_url': opt(_linkedin.text)!,
+      if (opt(_website.text) != null) 'website_url': opt(_website.text)!,
+      if (opt(_twitter.text) != null) 'twitter_url': opt(_twitter.text)!,
+      if (opt(_coachNote.text) != null) 'coach_credentials_note': opt(_coachNote.text)!,
+      if (_timezone != null) 'timezone': _timezone!,
+      if (_locale != null) 'locale': _locale!,
+    };
   }
 
   Future<void> _save() async {
@@ -91,18 +140,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       if (token == null) {
         throw StateError('Not signed in');
       }
-      await ref.read(apiProvider).updateProfile(
-            bearer: token,
-            fields: <String, dynamic>{
-              'name': _name.text.trim(),
-              'headline': _headline.text.trim().isEmpty ? null : _headline.text.trim(),
-              'bio': _bio.text.trim().isEmpty ? null : _bio.text.trim(),
-              'phone': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
-              'timezone': _timezone,
-              'locale': _locale,
-            },
-          );
+      final fields = _profileFields();
+      if (_pendingAvatarPath != null) {
+        final file = await http.MultipartFile.fromPath('avatar_photo', _pendingAvatarPath!);
+        await ref.read(apiProvider).updateProfileMultipart(
+              bearer: token,
+              fields: fields,
+              files: [file],
+            );
+        _pendingAvatarPath = null;
+      } else {
+        await ref.read(apiProvider).updateProfile(
+              bearer: token,
+              fields: fields,
+            );
+      }
       ref.invalidate(currentUserProvider);
+      _hydrated = false;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Profile saved')),
@@ -157,6 +211,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
               ),
+              Center(
+                child: CircleAvatar(
+                  radius: 40,
+                  backgroundImage: _pendingAvatarPath != null
+                      ? FileImage(File(_pendingAvatarPath!))
+                      : (_avatarPreviewUrl != null && _avatarPreviewUrl!.isNotEmpty)
+                          ? NetworkImage(_avatarPreviewUrl!)
+                          : null,
+                  child: (_pendingAvatarPath == null &&
+                          (_avatarPreviewUrl == null || _avatarPreviewUrl!.isEmpty))
+                      ? Text(_name.text.isNotEmpty ? _name.text[0].toUpperCase() : '?')
+                      : null,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Center(
+                child: TextButton.icon(
+                  onPressed: _saving ? null : _pickAvatar,
+                  icon: const Icon(Icons.photo_camera_outlined),
+                  label: const Text('Upload photo'),
+                ),
+              ),
               if (ref.watch(isStaffInCurrentTenantProvider)) ...[
                 const SizedBox(height: 12),
                 ListTile(
@@ -167,6 +243,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   onTap: () => context.push('/catalog/coach-bookings'),
                 ),
               ],
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.school_outlined),
+                title: const Text('Become a coach'),
+                subtitle: const Text('Create a coaching space on the web'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => openTenantWebPath('/create-space'),
+              ),
               const SizedBox(height: 20),
               TextField(
                 controller: _name,
@@ -201,6 +286,49 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Phone',
                   border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _avatarUrl,
+                decoration: const InputDecoration(
+                  labelText: 'Profile photo URL (optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _linkedin,
+                decoration: const InputDecoration(
+                  labelText: 'LinkedIn',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _website,
+                decoration: const InputDecoration(
+                  labelText: 'Website',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _twitter,
+                decoration: const InputDecoration(
+                  labelText: 'Social link',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _coachNote,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(
+                  labelText: 'Coach credentials note (optional)',
+                  border: OutlineInputBorder(),
+                  alignLabelWithHint: true,
                 ),
               ),
               const SizedBox(height: 12),

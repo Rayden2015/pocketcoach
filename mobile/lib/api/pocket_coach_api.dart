@@ -9,7 +9,7 @@ import 'package:pocket_coach_mobile/models/continue_learning.dart';
 import 'package:pocket_coach_mobile/models/course_detail.dart';
 import 'package:pocket_coach_mobile/models/engagement_models.dart';
 import 'package:pocket_coach_mobile/models/home_dashboard.dart';
-import 'package:pocket_coach_mobile/models/search_course_hit.dart';
+import 'package:pocket_coach_mobile/models/course_search_result.dart';
 import 'package:pocket_coach_mobile/models/learning_summary.dart';
 
 class ApiException implements Exception {
@@ -166,11 +166,10 @@ class PocketCoachApi {
     }
   }
 
-  /// `GET /api/v1/me` — user attributes as JSON (snake_case keys).
-  /// Same scope as web course search: enrolled + member tenants, min 2 chars.
-  Future<List<SearchCourseHit>> searchCourses({
+  /// `GET /api/v1/search/courses` — public catalog discovery (featured when query &lt; 2 chars).
+  Future<CourseSearchResult> searchCourses({
     required String bearer,
-    required String query,
+    String query = '',
   }) async {
     final q = query.trim();
     final res = await _client.get(
@@ -178,13 +177,7 @@ class PocketCoachApi {
       headers: _jsonHeaders(bearer),
     );
     final map = _decodeObject(res);
-    final data = map['data'];
-    if (data is! List) {
-      return [];
-    }
-    return data
-        .map((e) => SearchCourseHit.fromJson(e as Map<String, dynamic>))
-        .toList();
+    return CourseSearchResult.fromJson(map);
   }
 
   Future<Map<String, dynamic>> fetchMe({
@@ -212,6 +205,25 @@ class PocketCoachApi {
       throw _exceptionFromResponse(res);
     }
     return _decodeObject(res);
+  }
+
+  /// `POST /api/v1/profile` multipart — avatar and coach credential uploads.
+  Future<Map<String, dynamic>> updateProfileMultipart({
+    required String bearer,
+    required Map<String, String> fields,
+    List<http.MultipartFile> files = const [],
+  }) async {
+    final req = http.MultipartRequest('POST', _u('/v1/profile'));
+    req.headers['Accept'] = 'application/json';
+    req.headers['Authorization'] = 'Bearer $bearer';
+    req.fields.addAll(fields);
+    req.files.addAll(files);
+    final streamed = await _client.send(req);
+    final res = await http.Response.fromStream(streamed);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw _exceptionFromResponse(res);
+    }
+    return jsonDecode(res.body) as Map<String, dynamic>;
   }
 
   Future<List<CatalogProgram>> fetchCatalog({

@@ -13,6 +13,7 @@ import 'package:pocket_coach_mobile/providers/session_provider.dart';
 import 'package:pocket_coach_mobile/providers/tenant_slug_provider.dart';
 import 'package:pocket_coach_mobile/router/app_paths.dart';
 import 'package:pocket_coach_mobile/screens/submission_conversation_screen.dart';
+import 'package:pocket_coach_mobile/widgets/lesson_media_view.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LessonScreen extends ConsumerStatefulWidget {
@@ -202,11 +203,34 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
       ref.invalidate(courseDetailProvider(widget.courseId));
       ref.invalidate(continueLearningProvider);
       ref.invalidate(learningSummaryProvider);
-      if (!silent && mounted) {
+      if (completed && mounted) {
+        final course = await ref.read(courseDetailProvider(widget.courseId).future);
+        if (course.allLessonsComplete && mounted) {
+          await showDialog<void>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Course complete!'),
+              content: Text('You finished “${course.title}”. Great work — keep the momentum going.'),
+              actions: [
+                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Stay here')),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    context.go(AppPaths.catalogCourse(widget.courseId));
+                  },
+                  child: const Text('Review course'),
+                ),
+              ],
+            ),
+          );
+        } else if (!silent && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Marked complete')),
+          );
+        }
+      } else if (!silent && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(completed ? 'Marked complete' : 'Marked incomplete'),
-          ),
+          const SnackBar(content: Text('Marked incomplete')),
         );
       }
     } on ApiException catch (e) {
@@ -371,14 +395,37 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
                   ),
                 ),
               ),
+              if (lesson.resources.isNotEmpty) ...[
+                const SizedBox(height: 24),
+                Text('Resources & downloads', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 4),
+                Text(
+                  'Extra materials from your coach for this lesson.',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                ...lesson.resources.map(
+                  (r) => Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: ListTile(
+                      leading: Icon(r.isDownload ? Icons.download_outlined : Icons.open_in_new),
+                      title: Text(r.title),
+                      subtitle: Text(r.isDownload ? 'Download file' : 'Open link'),
+                      onTap: r.url == null ? null : () => _openUrl(r.url!),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 24),
               Text(
-                'Feedback & notes',
+                'Notes & progress',
                 style: Theme.of(context).textTheme.titleSmall,
               ),
               const SizedBox(height: 8),
               Text(
-                'Share reflections or questions for this lesson. Save notes anytime; completion uses the button below.',
+                'Your notes save anytime. Mark complete when you are done with this lesson.',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -397,8 +444,10 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
               const SizedBox(height: 8),
               CheckboxListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Share with other learners'),
-                subtitle: const Text('Show this note to enrolled learners on this lesson.'),
+                title: const Text('Share with classmates'),
+                subtitle: const Text(
+                  'Other learners enrolled in this course can see your note on this lesson only.',
+                ),
                 value: _notesPublic,
                 onChanged: _saving
                     ? null

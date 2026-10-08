@@ -59,6 +59,22 @@ class CourseDetail {
     return null;
   }
 
+  List<LessonOutline> get flattenedLessons {
+    final flat = <LessonOutline>[];
+    for (final m in modules) {
+      flat.addAll(m.lessons);
+    }
+    return flat;
+  }
+
+  bool get allLessonsComplete {
+    final flat = flattenedLessons;
+    if (flat.isEmpty) {
+      return false;
+    }
+    return flat.every((l) => l.progress?.isComplete == true);
+  }
+
   /// Neighbor navigation: (previous, next) around [lessonId].
   (LessonOutline?, LessonOutline?) lessonNeighbors(int lessonId) {
     final flat = <LessonOutline>[];
@@ -151,6 +167,35 @@ class LessonProgressSnapshot {
       completedAt != null && completedAt!.isNotEmpty;
 }
 
+class LessonResourceItem {
+  const LessonResourceItem({
+    required this.id,
+    required this.title,
+    required this.kind,
+    this.url,
+    this.isDownload = false,
+  });
+
+  factory LessonResourceItem.fromJson(Map<String, dynamic> j) {
+    final idRaw = j['id'];
+    final id = idRaw is int ? idRaw : (idRaw is num ? idRaw.toInt() : int.parse(idRaw.toString()));
+    final download = j['is_download'];
+    return LessonResourceItem(
+      id: id,
+      title: j['title'] as String? ?? '',
+      kind: j['kind'] as String? ?? 'link',
+      url: j['url'] as String?,
+      isDownload: download is bool ? download : download == true,
+    );
+  }
+
+  final int id;
+  final String title;
+  final String kind;
+  final String? url;
+  final bool isDownload;
+}
+
 class LessonOutline {
   LessonOutline({
     required this.id,
@@ -161,6 +206,7 @@ class LessonOutline {
     required this.mediaUrl,
     this.meta,
     this.progress,
+    this.resources = const [],
   });
 
   factory LessonOutline.fromJson(Map<String, dynamic> j) {
@@ -168,6 +214,15 @@ class LessonOutline {
     final prRaw = j['progress'];
     if (prRaw is Map<String, dynamic>) {
       pr = LessonProgressSnapshot.fromJson(prRaw);
+    }
+    final resourcesRaw = j['resources'];
+    final resources = <LessonResourceItem>[];
+    if (resourcesRaw is List) {
+      for (final r in resourcesRaw) {
+        if (r is Map<String, dynamic>) {
+          resources.add(LessonResourceItem.fromJson(r));
+        }
+      }
     }
     final lidRaw = j['id'];
     final lid = lidRaw is int ? lidRaw : (lidRaw is num ? lidRaw.toInt() : int.parse(lidRaw.toString()));
@@ -180,6 +235,7 @@ class LessonOutline {
       mediaUrl: j['media_url'] as String?,
       meta: j['meta'],
       progress: pr,
+      resources: resources,
     );
   }
 
@@ -191,6 +247,7 @@ class LessonOutline {
   final String? mediaUrl;
   final Object? meta;
   final LessonProgressSnapshot? progress;
+  final List<LessonResourceItem> resources;
 
   bool get supportsMediaStudio {
     const types = {'image', 'video', 'audio', 'pdf'};

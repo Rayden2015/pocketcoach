@@ -54,6 +54,7 @@ Route::prefix('v1')->group(function (): void {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
         Route::put('/profile', [UserProfileController::class, 'update']);
+        Route::post('/profile', [UserProfileController::class, 'update']);
         Route::post('/device-tokens', [DeviceTokenController::class, 'store']);
         Route::delete('/device-tokens', [DeviceTokenController::class, 'destroy']);
         Route::get('/notifications', [UserNotificationController::class, 'index']);

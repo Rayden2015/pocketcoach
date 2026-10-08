@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\CourseReview;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
+use App\Models\LessonResource;
 use App\Models\Tenant;
 use App\Services\CourseAccessService;
 use App\Services\CourseCurriculumService;
@@ -55,6 +56,15 @@ class LearnerCourseController extends Controller
                 'body' => $l->body,
                 'media_url' => $l->resolvedMediaUrl(),
                 'meta' => $l->meta,
+                'resources' => $l->relationLoaded('resources')
+                    ? $l->resources->map(fn (LessonResource $resource): array => [
+                        'id' => $resource->id,
+                        'title' => $resource->title,
+                        'kind' => $resource->kind,
+                        'url' => $resource->resolvedUrl(),
+                        'is_download' => $resource->isFileDownload(),
+                    ])->values()->all()
+                    : [],
                 'progress' => $pr === null ? null : [
                     'id' => $pr->id,
                     'completed_at' => $pr->completed_at?->toIso8601String(),

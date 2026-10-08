@@ -1,0 +1,19 @@
+{
+  "name": "PocketCoach",
+  "short_name": "PocketCoach",
+  "description": "Learn with coaching spaces — courses, progress, and bookings.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafaf9",
+  "theme_color": "#0f766e",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon",
+      "purpose": "any"
+    }
+  ]
+}

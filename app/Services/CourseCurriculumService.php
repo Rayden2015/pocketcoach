@@ -15,8 +15,10 @@ final class CourseCurriculumService
     {
         return [
             'rootLessons' => fn ($q) => $q->where('is_published', true)->orderBy('sort_order'),
+            'rootLessons.resources' => fn ($q) => $q->orderBy('sort_order'),
             'modules' => fn ($q) => $q->where('is_published', true)->orderBy('sort_order'),
             'modules.lessons' => fn ($q) => $q->where('is_published', true)->orderBy('sort_order'),
+            'modules.lessons.resources' => fn ($q) => $q->orderBy('sort_order'),
         ];
     }
 

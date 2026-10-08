@@ -129,6 +129,7 @@ class AuthController extends Controller
             ->all();
 
         return response()->json(array_merge($user->toArray(), [
+            'resolved_avatar_url' => $user->resolvedAvatarUrl(),
             'memberships' => $memberships,
         ]));
     }

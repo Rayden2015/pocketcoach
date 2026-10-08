@@ -271,7 +271,7 @@ class _LessonStudioScreenState extends ConsumerState<LessonStudioScreen> {
               contentPadding: EdgeInsets.zero,
               activeColor: Colors.teal,
               title: const Text(
-                'Share with other learners',
+                'Share with classmates',
                 style: TextStyle(color: Colors.white70, fontSize: 13),
               ),
               value: _notesPublic,
