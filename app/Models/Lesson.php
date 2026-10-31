@@ -84,6 +84,77 @@ class Lesson extends Model
         return null;
     }
 
+    /**
+     * Enrolled-learner URL that streams uploaded files with the correct MIME and Range headers.
+     * Falls back to the public storage URL if the media route is not registered yet.
+     */
+    public function learnerPlaybackUrl(Tenant $tenant): ?string
+    {
+        if ($this->media_disk_path) {
+            try {
+                if (\Illuminate\Support\Facades\Route::has('learn.lesson.media')) {
+                    return route('learn.lesson.media', [$tenant, $this]);
+                }
+            } catch (\Throwable) {
+                // Fall through to storage URL.
+            }
+
+            return Storage::disk('public')->url($this->media_disk_path);
+        }
+
+        return $this->media_url ?: null;
+    }
+
+    /**
+     * Player to use in the learner UI. Audio files tagged as video still play as audio.
+     */
+    public function playbackKind(): string
+    {
+        if ($this->looksLikeAudio()) {
+            return self::TYPE_AUDIO;
+        }
+
+        return $this->lesson_type;
+    }
+
+    public function looksLikeAudio(): bool
+    {
+        if ($this->lesson_type === self::TYPE_AUDIO) {
+            return true;
+        }
+
+        return self::pathLooksLikeAudio($this->media_url)
+            || self::pathLooksLikeAudio($this->media_disk_path);
+    }
+
+    public static function pathLooksLikeAudio(?string $path): bool
+    {
+        if (! $path) {
+            return false;
+        }
+
+        return (bool) preg_match('/\.(mp3|m4a|wav|ogg|oga|aac|flac|opus)(\?|#|$)/i', $path);
+    }
+
+    public static function urlIsInlinePlayable(?string $url): bool
+    {
+        if (! $url) {
+            return false;
+        }
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if ($host === '') {
+            return true;
+        }
+
+        foreach (['drive.google.com', 'docs.google.com', 'dropbox.com', 'canva.com', 'icloud.com'] as $blocked) {
+            if ($host === $blocked || str_ends_with($host, '.'.$blocked)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function supportsMediaStudio(): bool
     {
         return in_array($this->lesson_type, self::STUDIO_TYPES, true)

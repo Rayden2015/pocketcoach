@@ -32,6 +32,7 @@ use App\Http\Controllers\Web\LearnCourseReviewController;
 use App\Http\Controllers\Web\LearnDashboardController;
 use App\Http\Controllers\Web\LearnEnrollmentController;
 use App\Http\Controllers\Web\LearnLessonController;
+use App\Http\Controllers\Web\LearnLessonMediaController;
 use App\Http\Controllers\Web\LearnLessonProgressController;
 use App\Http\Controllers\Web\LearnReflectionController;
 use App\Http\Controllers\Web\LearnSpaceJoinController;
@@ -150,6 +151,7 @@ Route::prefix('{tenant:slug}')->group(function (): void {
             Route::get('/courses/{course}', [LearnCourseController::class, 'show'])->name('course');
             Route::get('/lessons/{lesson}', [LearnLessonController::class, 'show'])->name('lesson');
             Route::get('/lessons/{lesson}/studio', [LearnLessonController::class, 'studio'])->name('lesson.studio');
+            Route::get('/lessons/{lesson}/media', [LearnLessonMediaController::class, 'show'])->name('lesson.media');
             Route::post('/lessons/{lesson}/progress', [LearnLessonProgressController::class, 'update'])->name('lesson.progress');
             Route::get('/reflections/{reflection_prompt}', [LearnReflectionController::class, 'show'])->name('reflections.show');
             Route::post('/reflections/{reflection_prompt}/response', [LearnReflectionController::class, 'updateResponse'])->name('reflections.response');

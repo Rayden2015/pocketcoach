@@ -129,4 +129,51 @@ class LearnLessonStudioWebTest extends TestCase
             'notes' => 'Detail from the chart',
         ]);
     }
+
+    public function test_audio_uploaded_as_video_plays_with_audio_player(): void
+    {
+        $s = $this->enrolledLearnerWithMediaLesson();
+        $lesson = Lesson::query()->create([
+            'tenant_id' => $s['tenant']->id,
+            'course_id' => $s['course']->id,
+            'module_id' => $s['imageLesson']->module_id,
+            'title' => 'Day 0 | Entering the Journey (Part 1)',
+            'slug' => 'day-0-part-1',
+            'lesson_type' => Lesson::TYPE_VIDEO,
+            'media_disk_path' => 'lessons/1/day0.mp3',
+            'sort_order' => 3,
+            'is_published' => true,
+        ]);
+
+        $this->actingAs($s['user']);
+
+        $this->get(route('learn.lesson', [$s['tenant'], $lesson]))
+            ->assertOk()
+            ->assertSee('<audio', false)
+            ->assertSee(route('learn.lesson.media', [$s['tenant'], $lesson], false), false)
+            ->assertDontSee('<video', false);
+    }
+
+    public function test_enrolled_learner_can_stream_uploaded_lesson_media(): void
+    {
+        $s = $this->enrolledLearnerWithMediaLesson();
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::disk('public')->put('lessons/1/clip.mp3', 'audio-bytes');
+        $lesson = Lesson::query()->create([
+            'tenant_id' => $s['tenant']->id,
+            'course_id' => $s['course']->id,
+            'module_id' => $s['imageLesson']->module_id,
+            'title' => 'Clip',
+            'slug' => 'clip',
+            'lesson_type' => Lesson::TYPE_VIDEO,
+            'media_disk_path' => 'lessons/1/clip.mp3',
+            'sort_order' => 4,
+            'is_published' => true,
+        ]);
+
+        $this->actingAs($s['user']);
+
+        $this->get(route('learn.lesson.media', [$s['tenant'], $lesson]))
+            ->assertOk();
+    }
 }

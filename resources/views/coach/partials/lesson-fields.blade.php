@@ -28,7 +28,7 @@
             </option>
         @endforeach
     </select>
-    <p class="mt-1 text-xs text-stone-500">Text lessons use the body below; other types need a file or an external link.</p>
+    <p class="mt-1 text-xs text-stone-500">Use <strong>Audio</strong> for mp3/m4a (not Video). If you pick Video and upload audio, we switch it to Audio so it plays.</p>
 </div>
 
 <div class="rounded-xl border border-stone-200 bg-stone-50/80 p-4">

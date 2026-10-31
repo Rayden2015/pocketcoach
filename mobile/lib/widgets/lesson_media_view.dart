@@ -96,7 +96,7 @@ class _LessonMediaViewState extends State<LessonMediaView> {
         reportProgress(0.2);
         return;
       }
-      await _initVideo(url, audioOnly: false);
+      await _initVideo(url, audioOnly: LessonMedia.isDirectAudio(url));
       return;
     }
 

@@ -191,7 +191,10 @@ class LessonController extends Controller
         }
 
         if ($validated['material_source'] === 'upload' && $newFile = $request->file('material_file')) {
+            $validated['lesson_type'] = $this->coerceLessonTypeFromFile($newFile, $validated['lesson_type']);
             $this->validateMaterialFileAgainstType($newFile, $validated['lesson_type']);
+        } elseif ($validated['material_source'] === 'url' && Lesson::pathLooksLikeAudio($validated['media_url'] ?? null) && $validated['lesson_type'] === Lesson::TYPE_VIDEO) {
+            $validated['lesson_type'] = Lesson::TYPE_AUDIO;
         }
 
         [$mediaUrl, $diskPath] = $this->materialPayloadFromRequest(
@@ -293,8 +296,13 @@ class LessonController extends Controller
             ]);
         }
 
+        if ($validated['material_source'] === 'url' && Lesson::pathLooksLikeAudio($validated['media_url'] ?? null) && $validated['lesson_type'] === Lesson::TYPE_VIDEO) {
+            $validated['lesson_type'] = Lesson::TYPE_AUDIO;
+        }
+
         if ($validated['material_source'] === 'upload') {
             if ($request->hasFile('material_file')) {
+                $validated['lesson_type'] = $this->coerceLessonTypeFromFile($request->file('material_file'), $validated['lesson_type']);
                 $this->validateMaterialFileAgainstType($request->file('material_file'), $validated['lesson_type']);
             } elseif (! $lesson->media_disk_path && $validated['lesson_type'] !== Lesson::TYPE_TEXT) {
                 throw ValidationException::withMessages([
@@ -408,11 +416,24 @@ class LessonController extends Controller
         return [null, null];
     }
 
+    private function coerceLessonTypeFromFile(UploadedFile $file, string $lessonType): string
+    {
+        $mime = (string) $file->getMimeType();
+        $ext = strtolower($file->getClientOriginalExtension());
+        $audioExt = ['mp3', 'm4a', 'wav', 'ogg', 'oga', 'aac', 'flac', 'opus'];
+
+        if ($lessonType === Lesson::TYPE_VIDEO && (str_starts_with($mime, 'audio/') || in_array($ext, $audioExt, true))) {
+            return Lesson::TYPE_AUDIO;
+        }
+
+        return $lessonType;
+    }
+
     private function validateMaterialFileAgainstType(UploadedFile $file, string $lessonType): void
     {
         $rules = match ($lessonType) {
             Lesson::TYPE_PDF => ['required', 'file', 'mimes:pdf', 'max:40960'],
-            Lesson::TYPE_VIDEO => ['required', 'file', 'mimes:mp4,webm,mov,mpeg', 'max:524288'],
+            Lesson::TYPE_VIDEO => ['required', 'file', 'mimes:mp4,webm,mov,mpeg,m4a,mp3,wav,ogg,aac', 'max:524288'],
             Lesson::TYPE_AUDIO => ['required', 'file', 'mimes:mp3,m4a,wav,ogg,aac,mpeg', 'max:20480'],
             Lesson::TYPE_IMAGE => ['required', 'file', 'mimes:jpeg,png,gif,webp', 'max:10240'],
             Lesson::TYPE_TEXT => ['required', 'file', 'mimes:jpeg,png,gif,webp,pdf', 'max:20480'],

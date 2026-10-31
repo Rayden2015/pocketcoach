@@ -230,6 +230,54 @@ class CoachWebTest extends TestCase
         Storage::disk('public')->assertExists($lesson->media_disk_path);
     }
 
+    public function test_staff_audio_file_tagged_as_video_is_saved_as_audio(): void
+    {
+        ['tenant' => $tenant, 'user' => $user] = $this->staffWithTenant('cs-audio');
+        $program = Program::query()->create([
+            'tenant_id' => $tenant->id,
+            'title' => 'P',
+            'slug' => 'p',
+            'sort_order' => 0,
+            'is_published' => false,
+        ]);
+        $course = Course::query()->create([
+            'tenant_id' => $tenant->id,
+            'program_id' => $program->id,
+            'title' => 'C',
+            'slug' => 'c',
+            'sort_order' => 0,
+            'is_published' => false,
+        ]);
+        $module = Module::query()->create([
+            'tenant_id' => $tenant->id,
+            'course_id' => $course->id,
+            'title' => 'M',
+            'slug' => 'm',
+            'sort_order' => 0,
+            'is_published' => false,
+        ]);
+
+        Storage::fake('public');
+        $this->actingAs($user);
+
+        $file = UploadedFile::fake()->create('day-0.mp3', 80, 'audio/mpeg');
+
+        $this->post("/{$tenant->slug}/coach/lessons", [
+            'module_id' => $module->id,
+            'title' => 'Day 0 | Entering the Journey (Part 1)',
+            'lesson_type' => 'video',
+            'material_source' => 'upload',
+            'material_file' => $file,
+            'sort_order' => 0,
+            'is_published' => '1',
+        ])->assertRedirect();
+
+        $this->assertDatabaseHas('lessons', [
+            'title' => 'Day 0 | Entering the Journey (Part 1)',
+            'lesson_type' => 'audio',
+        ]);
+    }
+
     public function test_learner_cannot_post_course(): void
     {
         $tenant = Tenant::query()->create(['name' => 'T', 'slug' => 't']);
