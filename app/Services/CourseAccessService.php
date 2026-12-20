@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\Program;
 use App\Models\User;
 
 class CourseAccessService
@@ -23,6 +24,11 @@ class CourseAccessService
         }
 
         if ($course->program_id === null) {
+            return false;
+        }
+
+        // Program-wide enrollment only grants access while the program still exists.
+        if (! Program::query()->whereKey($course->program_id)->exists()) {
             return false;
         }
 
@@ -61,13 +67,32 @@ class CourseAccessService
         }
 
         if ($programIds->isNotEmpty()) {
-            $ids = $ids->merge(
-                Course::query()
-                    ->whereIn('program_id', $programIds->unique()->values())
-                    ->pluck('id'),
-            );
+            // Ignore enrollments whose program was deleted (orphaned program_id rows).
+            $existingProgramIds = Program::query()
+                ->whereIn('id', $programIds->unique()->values())
+                ->pluck('id');
+
+            if ($existingProgramIds->isNotEmpty()) {
+                $ids = $ids->merge(
+                    Course::query()
+                        ->whereIn('program_id', $existingProgramIds)
+                        ->pluck('id'),
+                );
+            }
         }
 
-        return $ids->unique()->values()->all();
+        if ($ids->isEmpty()) {
+            return [];
+        }
+
+        // Only return courses that still exist in this tenant (deleted catalog items
+        // must not remain reachable via stale enrollment course_id values).
+        return Course::query()
+            ->where('tenant_id', $tenantId)
+            ->whereIn('id', $ids->unique()->values())
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->values()
+            ->all();
     }
 }
