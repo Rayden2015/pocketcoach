@@ -87,7 +87,7 @@ jobs:
             echo "  DEPLOY_PATH       — absolute path to the Laravel app on the server"
             echo "Optional:"
             echo "  SSH_PORT          — defaults to 21098 (Namecheap shared hosting)"
-            echo "  PHP_BIN           — defaults to /opt/cpanel/ea-php83/root/usr/bin/php"
+            echo "  PHP_BIN           — defaults to /usr/local/bin/php (Namecheap CloudLinux alt-php)"
             echo ""
             echo "See docs/PRODUCTION_DEPLOYMENT.md § GitHub Actions + Namecheap SSH."
             exit 1
@@ -122,6 +122,8 @@ jobs:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         run: |
           # Safety: never sync or delete production .env, storage/, or public/storage.
+          # Root-anchored excludes preserve cPanel-managed files while still syncing
+          # public/.htaccess (leading / matches only at transfer root).
           # --delete removes obsolete app files only; excluded destination paths are preserved
           # (rsync does not delete excluded files unless --delete-excluded is set).
           rsync -az --delete \
@@ -134,6 +136,9 @@ jobs:
             --exclude='.env.*' \
             --exclude='storage/' \
             --exclude='public/storage' \
+            --exclude='/.htaccess' \
+            --exclude='/.well-known/' \
+            --exclude='/cgi-bin/' \
             --exclude='database/*.sqlite' \
             --exclude='.phpunit.cache/' \
             --exclude='.phpunit.result.cache' \
@@ -148,7 +153,7 @@ jobs:
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
           PHP_BIN: ${{ secrets.PHP_BIN }}
         run: |
-          PHP_REMOTE="${PHP_BIN:-/opt/cpanel/ea-php83/root/usr/bin/php}"
+          PHP_REMOTE="${PHP_BIN:-/usr/local/bin/php}"
           ssh pocketcoach-prod "cd '${DEPLOY_PATH}' && \
             PHP='${PHP_REMOTE}' \
             SKIP_NPM=1 \

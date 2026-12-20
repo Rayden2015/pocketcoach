@@ -12,7 +12,7 @@ The workflow:
 
 1. Runs `php artisan test` and `npm ci && npm run build`
 2. Installs production Composer deps (`--no-dev`)
-3. `rsync`s the app over SSH (never overwrites `.env`, `storage/`, or `public/storage`)
+3. `rsync`s the app over SSH (never overwrites `.env`, `storage/`, or `public/storage`; also preserves root `.htaccess`, `.well-known/`, and `cgi-bin/`)
 4. Runs `deploy.sh` remotely (`migrate --force`, `storage:link`, cache optimize)
 
 Overlapping deploys use concurrency group `production-deploy` with `cancel-in-progress: false` so they queue instead of racing.
@@ -51,7 +51,7 @@ In the GitHub repo: **Settings → Secrets and variables → Actions → New rep
 | `SSH_PRIVATE_KEY` | Yes | Full contents of `pocketcoach_deploy` (including `BEGIN`/`END` lines) |
 | `DEPLOY_PATH` | Yes | Absolute path to the Laravel app root (folder with `artisan` + `deploy.sh`), e.g. `/home/USER/pocketcoach` |
 | `SSH_PORT` | No | Defaults to `21098` |
-| `PHP_BIN` | No | Defaults to `/opt/cpanel/ea-php83/root/usr/bin/php`. If MultiPHP has 8.4+, prefer `/opt/cpanel/ea-php84/root/usr/bin/php` (CI builds with PHP 8.4) |
+| `PHP_BIN` | No | Defaults to `/usr/local/bin/php` (Namecheap Stellar Business / CloudLinux alt-php 8.4). Override only if your host uses a different MultiPHP path |
 
 If required secrets are missing, the workflow fails *after* tests/build with a message listing what to add.
 
@@ -71,7 +71,8 @@ ssh -i ./pocketcoach_deploy -p 21098 YOUR_CPANEL_USER@YOUR_HOST \
 **Safety notes:**
 
 - `.env`, `storage/` (uploads, logs, cache), and `public/storage` are excluded from rsync and are **not** deleted by `--delete`.
-- CI builds `public/build/` and syncs it; remote `deploy.sh` runs with `SKIP_NPM=1` and `SKIP_COMPOSER=1`.
+- Root-anchored excludes also preserve cPanel-managed paths: `/.htaccess` (rewrites into `public/`), `/.well-known/` (SSL verification), and `/cgi-bin/`. `public/.htaccess` still syncs from the repo.
+- CI builds `public/build/` and syncs it; remote `deploy.sh` runs with `SKIP_NPM=1` and `SKIP_COMPOSER=1`. Default remote PHP is `/usr/local/bin/php`.
 
 Manual SSH deploy (without Actions) is still supported — see §4.
 
