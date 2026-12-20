@@ -1,0 +1,156 @@
+name: Deploy production (cPanel SSH)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'mobile/**'
+      - '.github/workflows/mobile-*.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test-build-deploy:
+    name: Test, build & deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          # composer.lock resolves Symfony 8 packages that require PHP >= 8.4
+          php-version: '8.4'
+          extensions: mbstring, xml, curl, zip, bcmath, intl, sqlite, pdo_sqlite, gd
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache Composer packages
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: composer-${{ runner.os }}-${{ hashFiles('composer.lock') }}
+          restore-keys: |
+            composer-${{ runner.os }}-
+
+      - name: Install PHP dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Prepare Laravel env for tests
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Run PHPUnit
+        run: php artisan test
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies & build assets
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Prepare production Composer vendor
+        run: composer install --no-dev --optimize-autoloader --prefer-dist --no-interaction --no-progress
+
+      - name: Verify required deploy secrets
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          missing=()
+          [[ -z "${SSH_HOST}" ]] && missing+=("SSH_HOST")
+          [[ -z "${SSH_USER}" ]] && missing+=("SSH_USER")
+          [[ -z "${SSH_PRIVATE_KEY}" ]] && missing+=("SSH_PRIVATE_KEY")
+          [[ -z "${DEPLOY_PATH}" ]] && missing+=("DEPLOY_PATH")
+          if ((${#missing[@]})); then
+            echo "::error::Missing required GitHub secrets: ${missing[*]}"
+            echo ""
+            echo "Add these repository secrets (Settings → Secrets and variables → Actions):"
+            echo "  SSH_HOST          — Namecheap hostname or IP"
+            echo "  SSH_USER          — cPanel SSH username"
+            echo "  SSH_PRIVATE_KEY   — private key authorized in cPanel SSH Access"
+            echo "  DEPLOY_PATH       — absolute path to the Laravel app on the server"
+            echo "Optional:"
+            echo "  SSH_PORT          — defaults to 21098 (Namecheap shared hosting)"
+            echo "  PHP_BIN           — defaults to /opt/cpanel/ea-php83/root/usr/bin/php"
+            echo ""
+            echo "See docs/PRODUCTION_DEPLOYMENT.md § GitHub Actions + Namecheap SSH."
+            exit 1
+          fi
+          echo "Required deploy secrets are present."
+
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          PORT="${SSH_PORT:-21098}"
+          ssh-keyscan -p "$PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
+          {
+            echo "Host pocketcoach-prod"
+            echo "  HostName ${SSH_HOST}"
+            echo "  User ${{ secrets.SSH_USER }}"
+            echo "  Port ${PORT}"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  IdentitiesOnly yes"
+            echo "  StrictHostKeyChecking accept-new"
+          } > ~/.ssh/config
+          chmod 600 ~/.ssh/config
+
+      - name: Rsync application to server
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+        run: |
+          # Safety: never sync or delete production .env, storage/, or public/storage.
+          # --delete removes obsolete app files only; excluded destination paths are preserved
+          # (rsync does not delete excluded files unless --delete-excluded is set).
+          rsync -az --delete \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='node_modules/' \
+            --exclude='mobile/' \
+            --exclude='tests/' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='storage/' \
+            --exclude='public/storage' \
+            --exclude='database/*.sqlite' \
+            --exclude='.phpunit.cache/' \
+            --exclude='.phpunit.result.cache' \
+            --exclude='phpunit.xml' \
+            --exclude='phpunit.dusk.xml' \
+            --exclude='.env.dusk.example' \
+            ./ \
+            "pocketcoach-prod:${DEPLOY_PATH}/"
+
+      - name: Run remote deploy.sh
+        env:
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          PHP_BIN: ${{ secrets.PHP_BIN }}
+        run: |
+          PHP_REMOTE="${PHP_BIN:-/opt/cpanel/ea-php83/root/usr/bin/php}"
+          ssh pocketcoach-prod "cd '${DEPLOY_PATH}' && \
+            PHP='${PHP_REMOTE}' \
+            SKIP_NPM=1 \
+            SKIP_COMPOSER=1 \
+            bash deploy.sh"
