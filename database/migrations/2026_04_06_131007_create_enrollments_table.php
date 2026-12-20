@@ -12,8 +12,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('program_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('course_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignId('program_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->foreignId('course_id')->nullable()->constrained()->cascadeOnDelete();
             $table->string('source', 32)->default('free');
             $table->string('status', 32)->default('active');
             $table->timestamp('expires_at')->nullable();

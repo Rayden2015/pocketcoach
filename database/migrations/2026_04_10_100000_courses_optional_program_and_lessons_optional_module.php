@@ -17,7 +17,9 @@ return new class extends Migration
             $table->foreignId('program_id')->nullable()->change();
         });
         Schema::table('courses', function (Blueprint $table): void {
-            $table->foreign('program_id')->references('id')->on('programs')->nullOnDelete();
+            // Cascade: deleting a program must remove its courses (not orphan them
+            // as standalone). Intentional standalone courses keep program_id NULL.
+            $table->foreign('program_id')->references('id')->on('programs')->cascadeOnDelete();
             $table->unique(['tenant_id', 'slug']);
         });
 

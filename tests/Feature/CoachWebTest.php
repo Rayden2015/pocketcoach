@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\Module;
 use App\Models\Program;
@@ -327,6 +328,80 @@ class CoachWebTest extends TestCase
             'program_id' => $programB->id,
             'title' => 'Bad',
         ])->assertSessionHasErrors('program_id');
+    }
+
+    public function test_staff_deleting_program_removes_nested_courses_and_enrollments(): void
+    {
+        ['tenant' => $tenant, 'user' => $user] = $this->staffWithTenant('del-prog');
+        $program = Program::query()->create([
+            'tenant_id' => $tenant->id,
+            'title' => 'To Delete',
+            'slug' => 'to-delete',
+            'sort_order' => 0,
+            'is_published' => true,
+        ]);
+        $course = Course::query()->create([
+            'tenant_id' => $tenant->id,
+            'program_id' => $program->id,
+            'title' => 'Nested Course',
+            'slug' => 'nested-course',
+            'sort_order' => 0,
+            'is_published' => true,
+        ]);
+        $learner = User::factory()->create();
+        Enrollment::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $learner->id,
+            'program_id' => $program->id,
+            'course_id' => $course->id,
+            'source' => 'free',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($user);
+
+        $this->delete(route('coach.programs.destroy', [$tenant, $program]))
+            ->assertRedirect(route('coach.programs.index', $tenant));
+
+        $this->assertDatabaseMissing('programs', ['id' => $program->id]);
+        $this->assertDatabaseMissing('courses', ['id' => $course->id]);
+        $this->assertDatabaseMissing('enrollments', [
+            'user_id' => $learner->id,
+            'tenant_id' => $tenant->id,
+        ]);
+    }
+
+    public function test_staff_deleting_course_removes_enrollments(): void
+    {
+        ['tenant' => $tenant, 'user' => $user] = $this->staffWithTenant('del-course');
+        $course = Course::query()->create([
+            'tenant_id' => $tenant->id,
+            'program_id' => null,
+            'title' => 'Solo Course',
+            'slug' => 'solo-course',
+            'sort_order' => 0,
+            'is_published' => true,
+        ]);
+        $learner = User::factory()->create();
+        Enrollment::query()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $learner->id,
+            'program_id' => null,
+            'course_id' => $course->id,
+            'source' => 'free',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($user);
+
+        $this->delete(route('coach.courses.destroy', [$tenant, $course]))
+            ->assertRedirect(route('coach.courses.standalone.index', $tenant));
+
+        $this->assertDatabaseMissing('courses', ['id' => $course->id]);
+        $this->assertDatabaseMissing('enrollments', [
+            'user_id' => $learner->id,
+            'tenant_id' => $tenant->id,
+        ]);
     }
 
     public function test_staff_can_upload_program_and_course_images(): void

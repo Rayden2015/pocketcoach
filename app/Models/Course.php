@@ -26,6 +26,20 @@ class Course extends Model
     protected static function booted(): void
     {
         static::deleting(function (Course $course): void {
+            // Revoke learner access immediately so My learning cannot keep serving
+            // this course through leftover enrollment rows (FK was nullOnDelete).
+            Enrollment::query()->where('course_id', $course->id)->delete();
+
+            // Delete lessons before modules so Lesson media hooks run (module FK is
+            // nullOnDelete and would otherwise orphan lessons as root content).
+            $course->lessons()->get()->each(function (Lesson $lesson): void {
+                $lesson->delete();
+            });
+
+            $course->modules()->get()->each(function (Module $module): void {
+                $module->delete();
+            });
+
             if ($course->image_disk_path) {
                 Storage::disk('public')->delete($course->image_disk_path);
             }
