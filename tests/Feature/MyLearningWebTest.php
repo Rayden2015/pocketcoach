@@ -248,4 +248,5 @@ class MyLearningWebTest extends TestCase
             ->assertDontSee('Standalone to remove', false)
             ->assertSee('do not have any enrollments', false);
     }
+
 }

@@ -409,6 +409,88 @@ class CoachWebTest extends TestCase
         ]);
     }
 
+    public function test_staff_deleting_module_removes_its_lessons(): void
+    {
+        ['tenant' => $tenant, 'user' => $user] = $this->staffWithTenant('del-module');
+        $course = Course::query()->create([
+            'tenant_id' => $tenant->id,
+            'program_id' => null,
+            'title' => 'Course With Modules',
+            'slug' => 'course-with-modules',
+            'sort_order' => 0,
+            'is_published' => true,
+        ]);
+        $module = Module::query()->create([
+            'tenant_id' => $tenant->id,
+            'course_id' => $course->id,
+            'title' => 'Module To Delete',
+            'slug' => 'module-to-delete',
+            'sort_order' => 0,
+            'is_published' => true,
+        ]);
+        $keptModule = Module::query()->create([
+            'tenant_id' => $tenant->id,
+            'course_id' => $course->id,
+            'title' => 'Module To Keep',
+            'slug' => 'module-to-keep',
+            'sort_order' => 1,
+            'is_published' => true,
+        ]);
+        $lessonInDeletedModule = Lesson::query()->create([
+            'tenant_id' => $tenant->id,
+            'course_id' => $course->id,
+            'module_id' => $module->id,
+            'title' => 'Lesson In Deleted Module',
+            'slug' => 'lesson-deleted-module',
+            'lesson_type' => 'text',
+            'sort_order' => 0,
+            'is_published' => true,
+        ]);
+        $secondLessonInDeletedModule = Lesson::query()->create([
+            'tenant_id' => $tenant->id,
+            'course_id' => $course->id,
+            'module_id' => $module->id,
+            'title' => 'Second Lesson In Deleted Module',
+            'slug' => 'second-lesson-deleted-module',
+            'lesson_type' => 'text',
+            'sort_order' => 1,
+            'is_published' => true,
+        ]);
+        $keptLesson = Lesson::query()->create([
+            'tenant_id' => $tenant->id,
+            'course_id' => $course->id,
+            'module_id' => $keptModule->id,
+            'title' => 'Lesson In Kept Module',
+            'slug' => 'lesson-kept-module',
+            'lesson_type' => 'text',
+            'sort_order' => 0,
+            'is_published' => true,
+        ]);
+        $rootLesson = Lesson::query()->create([
+            'tenant_id' => $tenant->id,
+            'course_id' => $course->id,
+            'module_id' => null,
+            'title' => 'Root Lesson',
+            'slug' => 'root-lesson',
+            'lesson_type' => 'text',
+            'sort_order' => 0,
+            'is_published' => true,
+        ]);
+
+        $this->actingAs($user);
+
+        $this->delete(route('coach.modules.destroy', [$tenant, $module]))
+            ->assertRedirect(route('coach.modules.index', ['tenant' => $tenant, 'course_id' => $course->id]));
+
+        $this->assertDatabaseMissing('modules', ['id' => $module->id]);
+        $this->assertDatabaseMissing('lessons', ['id' => $lessonInDeletedModule->id]);
+        $this->assertDatabaseMissing('lessons', ['id' => $secondLessonInDeletedModule->id]);
+        $this->assertDatabaseHas('modules', ['id' => $keptModule->id]);
+        $this->assertDatabaseHas('lessons', ['id' => $keptLesson->id, 'module_id' => $keptModule->id]);
+        $this->assertDatabaseHas('lessons', ['id' => $rootLesson->id, 'module_id' => null]);
+        $this->assertDatabaseHas('courses', ['id' => $course->id]);
+    }
+
     public function test_staff_can_upload_program_and_course_images(): void
     {
         Storage::fake('public');

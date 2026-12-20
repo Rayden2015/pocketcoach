@@ -63,6 +63,14 @@ class Lesson extends Model
     protected static function booted(): void
     {
         static::deleting(function (Lesson $lesson): void {
+            // Delete resources via Eloquent so file cleanup hooks run (DB CASCADE
+            // skips model events; MyISAM ignores FKs entirely).
+            $lesson->resources()->get()->each(function (LessonResource $resource): void {
+                $resource->delete();
+            });
+
+            LessonProgress::query()->where('lesson_id', $lesson->id)->delete();
+
             if ($lesson->media_disk_path) {
                 Storage::disk('public')->delete($lesson->media_disk_path);
             }
