@@ -9,9 +9,29 @@ use App\Models\User;
 
 class CourseAccessService
 {
+    /**
+     * Whether the course is reachable for learners.
+     * Standalone courses (program_id null) are fine; courses whose parent
+     * program was deleted (orphaned program_id — common on MyISAM) are not.
+     */
+    public function courseIsReachable(Course $course): bool
+    {
+        if ($course->program_id === null) {
+            return true;
+        }
+
+        return Program::query()->whereKey($course->program_id)->exists();
+    }
+
     public function canAccessCourse(?User $user, Course $course): bool
     {
         if ($user === null) {
+            return false;
+        }
+
+        // Orphaned program courses stay inaccessible even with a course-level
+        // enrollment (DB FK cascades are ignored on MyISAM).
+        if (! $this->courseIsReachable($course)) {
             return false;
         }
 
@@ -24,11 +44,6 @@ class CourseAccessService
         }
 
         if ($course->program_id === null) {
-            return false;
-        }
-
-        // Program-wide enrollment only grants access while the program still exists.
-        if (! Program::query()->whereKey($course->program_id)->exists()) {
             return false;
         }
 
@@ -85,11 +100,29 @@ class CourseAccessService
             return [];
         }
 
-        // Only return courses that still exist in this tenant (deleted catalog items
-        // must not remain reachable via stale enrollment course_id values).
-        return Course::query()
+        // Only return courses that still exist in this tenant and whose parent
+        // program (when set) still exists. Orphaned program_id rows must never
+        // appear on My learning (MyISAM ignores FK cascades).
+        $courses = Course::query()
             ->where('tenant_id', $tenantId)
             ->whereIn('id', $ids->unique()->values())
+            ->get(['id', 'program_id']);
+
+        $referencedProgramIds = $courses
+            ->pluck('program_id')
+            ->filter()
+            ->unique()
+            ->values();
+
+        $existingProgramIds = $referencedProgramIds->isEmpty()
+            ? collect()
+            : Program::query()->whereIn('id', $referencedProgramIds)->pluck('id')->flip();
+
+        return $courses
+            ->filter(function (Course $course) use ($existingProgramIds): bool {
+                return $course->program_id === null
+                    || $existingProgramIds->has((int) $course->program_id);
+            })
             ->pluck('id')
             ->map(fn ($id): int => (int) $id)
             ->values()

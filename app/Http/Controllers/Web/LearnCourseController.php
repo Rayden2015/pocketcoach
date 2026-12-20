@@ -22,6 +22,8 @@ class LearnCourseController extends Controller
     public function show(Tenant $tenant, Course $course): View
     {
         abort_unless($course->tenant_id === $tenant->id, 404);
+        // Orphaned program courses (parent program missing) are treated as deleted.
+        abort_unless($this->access->courseIsReachable($course), 404);
 
         $user = auth()->user();
         $canAccess = $this->access->canAccessCourse($user, $course);

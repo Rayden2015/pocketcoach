@@ -66,6 +66,8 @@ class LearnLessonController extends Controller
         $lesson->load(['module.course', 'course', 'resources']);
         $course = $lesson->module?->course ?? $lesson->course;
         abort_unless($course !== null && $course->tenant_id === $tenant->id, 404);
+        // Orphaned program courses (parent program missing) are treated as deleted.
+        abort_unless($this->access->courseIsReachable($course), 404);
 
         if (! $this->access->canAccessCourse(auth()->user(), $course)) {
             return redirect()

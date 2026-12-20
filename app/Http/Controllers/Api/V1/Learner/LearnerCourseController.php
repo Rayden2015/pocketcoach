@@ -25,6 +25,7 @@ class LearnerCourseController extends Controller
     public function show(Request $request, Tenant $tenant, Course $course): JsonResponse
     {
         abort_unless($course->tenant_id === $tenant->id, 404);
+        abort_unless($this->access->courseIsReachable($course), 404);
 
         if (! $this->access->canAccessCourse($request->user(), $course)) {
             $freeProductId = $this->freeProducts->productIdForCourse($tenant, $course);

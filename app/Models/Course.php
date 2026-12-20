@@ -27,8 +27,10 @@ class Course extends Model
     {
         static::deleting(function (Course $course): void {
             // Revoke learner access immediately so My learning cannot keep serving
-            // this course through leftover enrollment rows (FK was nullOnDelete).
+            // this course through leftover enrollment rows (FK was nullOnDelete /
+            // MyISAM ignores cascades).
             Enrollment::query()->where('course_id', $course->id)->delete();
+            CourseReview::query()->where('course_id', $course->id)->delete();
 
             // Delete lessons before modules so Lesson media hooks run (module FK is
             // nullOnDelete and would otherwise orphan lessons as root content).

@@ -17,6 +17,17 @@ class Module extends Model
         'is_published',
     ];
 
+    protected static function booted(): void
+    {
+        static::deleting(function (Module $module): void {
+            // DB uses nullOnDelete on lessons.module_id (and MyISAM ignores FKs),
+            // so delete lessons via Eloquent so media/resource hooks run.
+            $module->lessons()->get()->each(function (Lesson $lesson): void {
+                $lesson->delete();
+            });
+        });
+    }
+
     protected function casts(): array
     {
         return [

@@ -23,6 +23,7 @@ class LearnLessonMediaController extends Controller
         $lesson->load(['module.course', 'course']);
         $course = $lesson->module?->course ?? $lesson->course;
         abort_unless($course !== null && $course->tenant_id === $tenant->id, 404);
+        abort_unless($this->access->courseIsReachable($course), 404);
 
         if (! $this->access->canAccessCourse(auth()->user(), $course)) {
             abort(403);
