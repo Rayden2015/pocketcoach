@@ -5,16 +5,26 @@
     @if ($lesson->resources->isNotEmpty())
         <ul class="mt-4 space-y-2">
             @foreach ($lesson->resources as $resource)
+                @php($resourceUrl = $resource->resolvedUrl($tenant))
                 <li class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm">
                     <span>
-                        <span class="font-medium text-stone-900">{{ $resource->title }}</span>
+                        @if ($resourceUrl)
+                            <a href="{{ $resourceUrl }}" target="_blank" rel="noopener noreferrer" class="font-medium text-teal-800 hover:underline">{{ $resource->title }}</a>
+                        @else
+                            <span class="font-medium text-stone-900">{{ $resource->title }}</span>
+                        @endif
                         <span class="ml-2 text-xs uppercase text-stone-500">{{ $resource->kind === 'file' ? 'File' : 'Link' }}</span>
                     </span>
-                    <form method="POST" action="{{ route('coach.lessons.resources.destroy', [$tenant, $lesson, $resource]) }}" onsubmit="return confirm('Remove this resource?');">
-                        @csrf
-                        @method('DELETE')
-                        <button type="submit" class="text-xs font-semibold text-red-700 hover:underline">Remove</button>
-                    </form>
+                    <span class="flex items-center gap-3">
+                        @if ($resourceUrl)
+                            <a href="{{ $resourceUrl }}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-teal-700 hover:underline">Open</a>
+                        @endif
+                        <form method="POST" action="{{ route('coach.lessons.resources.destroy', [$tenant, $lesson, $resource]) }}" onsubmit="return confirm('Remove this resource?');">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="text-xs font-semibold text-red-700 hover:underline">Remove</button>
+                        </form>
+                    </span>
                 </li>
             @endforeach
         </ul>

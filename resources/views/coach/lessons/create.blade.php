@@ -18,6 +18,8 @@
             @include('coach.partials.lesson-fields', ['lesson' => null])
             <button type="submit" class="rounded-full bg-teal-600 px-5 py-2 text-sm font-medium text-white hover:bg-teal-700">Create</button>
         </form>
+
+        <p class="mt-4 text-sm text-stone-600">After you create this lesson, you will land on the edit page where you can add <strong>Additional resources</strong> (audio, PDFs, worksheets, or links).</p>
     @else
         <div class="mb-4 text-sm">
             <a href="{{ route('coach.lessons.index', ['tenant' => $tenant, 'course_id' => $courseForRoot->id]) }}" class="text-teal-700 hover:underline">← Course-level lessons</a>
@@ -32,5 +34,7 @@
             @include('coach.partials.lesson-fields', ['lesson' => null])
             <button type="submit" class="rounded-full bg-teal-600 px-5 py-2 text-sm font-medium text-white hover:bg-teal-700">Create</button>
         </form>
+
+        <p class="mt-4 text-sm text-stone-600">After you create this lesson, you will land on the edit page where you can add <strong>Additional resources</strong> (audio, PDFs, worksheets, or links).</p>
     @endif
 @endsection

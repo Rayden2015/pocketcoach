@@ -34,6 +34,7 @@ use App\Http\Controllers\Web\LearnEnrollmentController;
 use App\Http\Controllers\Web\LearnLessonController;
 use App\Http\Controllers\Web\LearnLessonMediaController;
 use App\Http\Controllers\Web\LearnLessonProgressController;
+use App\Http\Controllers\Web\LearnLessonResourceController;
 use App\Http\Controllers\Web\LearnReflectionController;
 use App\Http\Controllers\Web\LearnSpaceJoinController;
 use App\Http\Controllers\Web\MyLearningController;
@@ -99,6 +100,9 @@ Route::prefix('{tenant:slug}')->group(function (): void {
             ->name('mail.booking.confirm');
         Route::get('/coach/bookings/{booking}/respond/decline', [SignedCoachBookingMailController::class, 'decline'])
             ->name('mail.booking.decline');
+        // Signed so mobile/web can open FILE resources without relying on public/storage symlink.
+        Route::get('/learn/lessons/{lesson}/resources/{lessonResource}/file', [LearnLessonResourceController::class, 'show'])
+            ->name('learn.lesson.resource');
     });
 
     Route::middleware('tenant.active')->group(function (): void {
