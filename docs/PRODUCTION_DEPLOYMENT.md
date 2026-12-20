@@ -1,26 +1,93 @@
 # Production deployment — Pocket Coach (Laravel web + API)
 
-Deploy target: **cPanel** (or any SSH host) using `deploy.sh` at the repo root. Mobile store releases are separate — see [mobile/DEPLOYMENT.md](../mobile/DEPLOYMENT.md).
+Deploy target: **Namecheap cPanel** (or any SSH host) using `deploy.sh` at the repo root, preferably via **GitHub Actions** (`.github/workflows/deploy-production.yml`). Mobile store releases are separate — see [mobile/DEPLOYMENT.md](../mobile/DEPLOYMENT.md).
 
 ---
 
-## 1. Pre-deploy (local / CI)
+## 1. GitHub Actions + Namecheap cPanel SSH (recommended)
 
-Run before pushing or uploading to the server:
+Automated deploys run on every push to `main` that touches the web/API (mobile-only paths are ignored), and via **Actions → Deploy production (cPanel SSH) → Run workflow**.
+
+The workflow:
+
+1. Runs `php artisan test` and `npm ci && npm run build`
+2. Installs production Composer deps (`--no-dev`)
+3. `rsync`s the app over SSH (never overwrites `.env`, `storage/`, or `public/storage`; also preserves root `.htaccess`, `.well-known/`, and `cgi-bin/`)
+4. Runs `deploy.sh` remotely (`migrate --force`, `storage:link`, cache optimize)
+
+Overlapping deploys use concurrency group `production-deploy` with `cancel-in-progress: false` so they queue instead of racing.
+
+### 1a. SSH keypair + authorize in Namecheap cPanel
+
+On your laptop (or a secure machine):
+
+```bash
+ssh-keygen -t ed25519 -C "pocketcoach-github-actions" -f ./pocketcoach_deploy -N ""
+```
+
+This creates `pocketcoach_deploy` (private) and `pocketcoach_deploy.pub` (public).
+
+In **Namecheap cPanel**:
+
+1. Open **SSH Access** → **Manage SSH Keys**
+2. **Import Key** — paste the contents of `pocketcoach_deploy.pub` (or upload the file)
+3. Click **Authorize** next to the imported key
+4. Confirm SSH is enabled for the account (port is typically **21098** on Namecheap shared hosting)
+
+Test locally before wiring GitHub:
+
+```bash
+ssh -i ./pocketcoach_deploy -p 21098 YOUR_CPANEL_USER@YOUR_HOST
+```
+
+### 1b. GitHub repository secrets
+
+In the GitHub repo: **Settings → Secrets and variables → Actions → New repository secret**.
+
+| Secret | Required | Example / notes |
+|--------|----------|-----------------|
+| `SSH_HOST` | Yes | `server123.web-hosting.com` or the account IP |
+| `SSH_USER` | Yes | cPanel username |
+| `SSH_PRIVATE_KEY` | Yes | Full contents of `pocketcoach_deploy` (including `BEGIN`/`END` lines) |
+| `DEPLOY_PATH` | Yes | Absolute path to the Laravel app root (folder with `artisan` + `deploy.sh`), e.g. `/home/USER/pocketcoach` |
+| `SSH_PORT` | No | Defaults to `21098` |
+| `PHP_BIN` | No | Defaults to `/usr/local/bin/php` (Namecheap Stellar Business / CloudLinux alt-php 8.4). Override only if your host uses a different MultiPHP path |
+
+If required secrets are missing, the workflow fails *after* tests/build with a message listing what to add.
+
+### 1c. First deploy and verify
+
+1. Ensure production `.env` already exists on the server under `DEPLOY_PATH` (see §3), or accept that the first `deploy.sh` will copy `.env.example` and generate a key — then edit DB/mail/URL immediately.
+2. Point the domain docroot at `public/` (or rely on root `.htaccess` → `public/`).
+3. Trigger: push to `main`, or **Actions → Deploy production (cPanel SSH) → Run workflow**.
+4. Watch the run until **Rsync** and **Run remote deploy.sh** succeed.
+5. Smoke-test (see §6). Check live logs over SSH:
+
+```bash
+ssh -i ./pocketcoach_deploy -p 21098 YOUR_CPANEL_USER@YOUR_HOST \
+  'tail -n 100 /home/USER/path/to/lms/storage/logs/laravel.log'
+```
+
+**Safety notes:**
+
+- `.env`, `storage/` (uploads, logs, cache), and `public/storage` are excluded from rsync and are **not** deleted by `--delete`.
+- Root-anchored excludes also preserve cPanel-managed paths: `/.htaccess` (rewrites into `public/`), `/.well-known/` (SSL verification), and `/cgi-bin/`. `public/.htaccess` still syncs from the repo.
+- CI builds `public/build/` and syncs it; remote `deploy.sh` runs with `SKIP_NPM=1` and `SKIP_COMPOSER=1`. Default remote PHP is `/usr/local/bin/php`.
+
+Manual SSH deploy (without Actions) is still supported — see §4.
+
+---
+
+## 2. Pre-deploy (local)
+
+Run before a manual upload, or to mirror what CI does:
 
 ```bash
 # From repo root
 composer install --no-dev --optimize-autoloader
-npm ci && npm run build          # produces public/build/ (gitignored — upload or build on server)
-php artisan test                 # 213+ feature tests
+npm ci && npm run build          # produces public/build/ (gitignored — CI uploads it; or build on server)
+php artisan test                 # feature + unit suite
 ```
-
-**Commits to ship (as of audit release):**
-
-| Commit / change | Notes |
-|-----------------|-------|
-| Audit release (`389567d`) | Tenant suspension, space announcements, booking notifications, FCM API, mobile conversation endpoints |
-| Header account menu fix | Native `<details>` dropdown (Profile / Log out); rebuild assets after pull |
 
 **New migrations** (applied by `deploy.sh` → `migrate --force`):
 
@@ -38,16 +105,6 @@ php artisan db:seed --class=PocketCoachDemoSeeder
 ```
 
 Includes Adeola, Northstar, Kemi Wellness showcase content and `learner@pocketcoach.test` / `password`.
-
----
-
-## 2. Push to remote
-
-```bash
-git push origin main
-```
-
-On the server: pull or upload the same commit(s).
 
 ---
 
@@ -76,9 +133,9 @@ Copy from `.env.example` on first deploy; then set at minimum:
 
 ---
 
-## 4. Run deploy on server
+## 4. Run deploy on server (manual)
 
-SSH into the app directory (folder containing `artisan` and `deploy.sh`):
+Prefer §1 (GitHub Actions). For a one-off SSH deploy, enter the app directory (folder containing `artisan` and `deploy.sh`):
 
 ```bash
 # Typical cPanel PHP 8.3
@@ -95,13 +152,13 @@ What `deploy.sh` does:
 6. `php artisan optimize:clear` then `php artisan optimize`
 7. Refreshes `SENTRY_RELEASE` in `.env`
 
-**Important — front-end assets:** `public/build/` is gitignored. Either:
+**Important — front-end assets:** `public/build/` is gitignored. GitHub Actions builds and rsyncs it (then runs with `SKIP_NPM=1`). For manual deploys either:
 
 - Upload `public/build/` from your machine after `npm run build`, **or**
 - Let the server run npm when no manifest exists, **or**
 - After JS/CSS changes, delete `public/build/` on the server and re-run deploy (or run `npm run build` manually)
 
-If an old manifest remains, `deploy.sh` skips npm and users may get stale CSS/JS until you rebuild.
+If an old manifest remains on a manual deploy, `deploy.sh` skips npm and users may get stale CSS/JS until you rebuild.
 
 **Docroot:** point the domain to the `public/` folder (or use root `.htaccess` → `public/`).
 
@@ -203,9 +260,11 @@ Device token registration (`POST /api/v1/device-tokens`) and push require `FCM_S
 
 | Task | Command |
 |------|---------|
-| Deploy | `bash deploy.sh` |
+| CI deploy | Push to `main` or Actions → **Deploy production (cPanel SSH)** |
+| Manual deploy | `PHP=/opt/cpanel/ea-php83/root/usr/bin/php bash deploy.sh` |
 | Skip npm on server | `SKIP_NPM=1 bash deploy.sh` (you uploaded `public/build/`) |
 | Skip composer | `SKIP_COMPOSER=1 bash deploy.sh` (you uploaded `vendor/`) |
 | Publish reflections now | `php artisan reflections:publish-due` |
 | Clear caches | `php artisan optimize:clear` |
 | View failed jobs | `php artisan queue:failed` |
+| Tail production log | `tail -n 100 storage/logs/laravel.log` (over SSH in `DEPLOY_PATH`) |
