@@ -4,7 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 
 class LessonResource extends Model
 {
@@ -47,7 +49,11 @@ class LessonResource extends Model
         return $this->belongsTo(Lesson::class);
     }
 
-    public function resolvedUrl(): ?string
+    /**
+     * Absolute URL for opening this resource.
+     * FILE uploads use a signed app route so downloads work without public/storage symlink.
+     */
+    public function resolvedUrl(?Tenant $tenant = null): ?string
     {
         if ($this->kind === self::KIND_LINK && filled($this->external_url)) {
             $url = (string) $this->external_url;
@@ -59,6 +65,21 @@ class LessonResource extends Model
         }
 
         if ($this->kind === self::KIND_FILE && $this->disk_path) {
+            $tenantModel = $tenant ?? $this->tenant;
+            if ($tenantModel instanceof Tenant) {
+                try {
+                    if (Route::has('learn.lesson.resource')) {
+                        return URL::signedRoute('learn.lesson.resource', [
+                            'tenant' => $tenantModel,
+                            'lesson' => $this->lesson_id,
+                            'lessonResource' => $this->id,
+                        ]);
+                    }
+                } catch (\Throwable) {
+                    // Fall through to public disk URL.
+                }
+            }
+
             return Storage::disk('public')->url($this->disk_path);
         }
 

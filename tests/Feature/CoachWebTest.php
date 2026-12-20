@@ -160,7 +160,7 @@ class CoachWebTest extends TestCase
         $this->get("/{$tenant->slug}/coach/modules")->assertOk()->assertSee('Pick a course', false);
         $this->get("/{$tenant->slug}/coach/lessons")->assertOk()->assertSee('inside a module', false);
 
-        $this->post("/{$tenant->slug}/coach/lessons", [
+        $response = $this->post("/{$tenant->slug}/coach/lessons", [
             'module_id' => $module->id,
             'title' => 'Welcome',
             'body' => 'Hello learner.',
@@ -168,7 +168,11 @@ class CoachWebTest extends TestCase
             'material_source' => 'none',
             'sort_order' => 0,
             'is_published' => '1',
-        ])->assertRedirect(route('coach.lessons.index', ['tenant' => $tenant, 'module_id' => $module->id]));
+        ]);
+
+        $lesson = Lesson::query()->firstWhere('title', 'Welcome');
+        $this->assertNotNull($lesson);
+        $response->assertRedirect(route('coach.lessons.edit', [$tenant, $lesson]));
 
         $this->assertDatabaseHas('lessons', [
             'tenant_id' => $tenant->id,
@@ -213,7 +217,7 @@ class CoachWebTest extends TestCase
 
         $file = UploadedFile::fake()->create('handout.pdf', 120);
 
-        $this->post("/{$tenant->slug}/coach/lessons", [
+        $response = $this->post("/{$tenant->slug}/coach/lessons", [
             'module_id' => $module->id,
             'title' => 'Reading',
             'lesson_type' => 'pdf',
@@ -221,10 +225,11 @@ class CoachWebTest extends TestCase
             'material_file' => $file,
             'sort_order' => 0,
             'is_published' => '1',
-        ])->assertRedirect(route('coach.lessons.index', ['tenant' => $tenant, 'module_id' => $module->id]));
+        ]);
 
         $lesson = Lesson::query()->firstWhere('title', 'Reading');
         $this->assertNotNull($lesson);
+        $response->assertRedirect(route('coach.lessons.edit', [$tenant, $lesson]));
         $this->assertNotNull($lesson->media_disk_path);
         $this->assertNull($lesson->media_url);
         Storage::disk('public')->assertExists($lesson->media_disk_path);

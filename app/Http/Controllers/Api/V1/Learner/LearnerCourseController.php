@@ -45,7 +45,7 @@ class LearnerCourseController extends Controller
             ->get()
             ->keyBy('lesson_id');
 
-        $serializeLesson = function (Lesson $l) use ($progressByLesson): array {
+        $serializeLesson = function (Lesson $l) use ($progressByLesson, $tenant): array {
             $pr = $progressByLesson->get($l->id);
 
             return [
@@ -61,7 +61,7 @@ class LearnerCourseController extends Controller
                         'id' => $resource->id,
                         'title' => $resource->title,
                         'kind' => $resource->kind,
-                        'url' => $resource->resolvedUrl(),
+                        'url' => $resource->resolvedUrl($tenant),
                         'is_download' => $resource->isFileDownload(),
                     ])->values()->all()
                     : [],

@@ -210,7 +210,7 @@ class LessonController extends Controller
             : Str::slug($validated['title']);
         $slug = $this->uniqueLessonSlugForCourse($courseId, $slugBase, null);
 
-        Lesson::query()->create([
+        $lesson = Lesson::query()->create([
             'tenant_id' => $tenant->id,
             'course_id' => $courseId,
             'module_id' => $moduleId,
@@ -224,9 +224,10 @@ class LessonController extends Controller
             'is_published' => $request->boolean('is_published'),
         ]);
 
+        // Land on edit so Additional Resources (which need a lesson id) are immediately available.
         return redirect()
-            ->to($this->lessonsIndexUrl($tenant, $moduleId, $courseId, $hasModule ? 'module' : 'course'))
-            ->with('status', 'Lesson created.');
+            ->route('coach.lessons.edit', [$tenant, $lesson])
+            ->with('status', 'Lesson created. Add downloads or links under Additional resources below.');
     }
 
     public function edit(Tenant $tenant, Lesson $lesson): View

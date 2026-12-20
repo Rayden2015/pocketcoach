@@ -4,7 +4,7 @@
         <p class="mt-1 text-xs text-stone-600">Extra materials from your coach for this lesson.</p>
         <ul class="mt-4 space-y-2">
             @foreach ($lesson->resources as $resource)
-                @php($url = $resource->resolvedUrl())
+                @php($url = $resource->resolvedUrl($tenant ?? $lesson->tenant))
                 <li>
                     @if ($url)
                         <a href="{{ $url }}" target="_blank" rel="noopener noreferrer"
